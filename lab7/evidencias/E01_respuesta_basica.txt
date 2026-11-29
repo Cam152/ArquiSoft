@@ -1,0 +1,6 @@
+$ curl -s http://localhost/api/hello | python3 -m json.tool
+{
+    "instance": "backend_3",
+    "message": "Hello from the backend pool!",
+    "processing_ms": 100.4
+}

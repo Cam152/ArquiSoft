@@ -1,0 +1,35 @@
+$ sed -i 's#nginx\.[a-z-]*\.conf:/#nginx.round-robin.conf:/#' docker-compose.yml && docker compose up -d --no-deps load-balancer 2>/dev/null && sleep 2
+
+$ docker pause backend_1   # backend_1 queda congelada: acepta la conexión pero no responde
+backend_1
+
+$ time (seq 60 | xargs -P 10 -I{} sh -c 'curl -s -m 3 http://localhost/api/hello || echo TIMEOUT' \
+  | grep -oE 'backend_[0-9]|TIMEOUT' | sort | uniq -c)
+     20 backend_2
+     20 backend_3
+     20 TIMEOUT
+
+real	0m7.975s
+user	0m0.447s
+sys	0m0.573s
+
+$ docker unpause backend_1
+backend_1
+
+$ sed -i 's#nginx\.[a-z-]*\.conf:/#nginx.least-conn.conf:/#' docker-compose.yml && docker compose up -d --no-deps load-balancer 2>/dev/null && sleep 2
+
+$ docker pause backend_1
+backend_1
+
+$ time (seq 60 | xargs -P 10 -I{} sh -c 'curl -s -m 3 http://localhost/api/hello || echo TIMEOUT' \
+  | grep -oE 'backend_[0-9]|TIMEOUT' | sort | uniq -c)
+     29 backend_2
+     27 backend_3
+      4 TIMEOUT
+
+real	0m3.249s
+user	0m0.266s
+sys	0m0.323s
+
+$ docker unpause backend_1
+backend_1

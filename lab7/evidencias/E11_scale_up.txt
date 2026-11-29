@@ -1,0 +1,19 @@
+$ docker compose start backend_3
+ Container backend_3 Starting 
+ Container backend_3 Started 
+
+$ sleep 10   # fail_timeout por defecto de Nginx
+
+$ for i in $(seq 1 9); do
+  curl -s http://localhost/api/hello | python3 -c \
+    "import sys, json; d = json.load(sys.stdin); print(d['instance'])"
+done
+backend_2
+backend_1
+backend_2
+backend_3
+backend_1
+backend_2
+backend_3
+backend_1
+backend_2

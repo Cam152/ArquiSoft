@@ -1,0 +1,8 @@
+$ docker exec load-balancer grep -E "least_conn|ip_hash|Round Robin is" /etc/nginx/nginx.conf
+        # Round Robin is the default: no extra directive needed.
+
+$ seq 60 | xargs -P 10 -I{} curl -s http://localhost/api/hello \
+  | grep -o 'backend_[0-9]' | sort | uniq -c
+     20 backend_1
+     20 backend_2
+     20 backend_3

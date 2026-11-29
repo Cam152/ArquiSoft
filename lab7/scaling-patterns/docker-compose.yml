@@ -1,0 +1,42 @@
+services:
+
+  backend_1:
+    build: ./backend
+    container_name: backend_1
+    hostname: backend_1          # socket.gethostname() returns this name
+    networks:
+      - backend-net
+    # No ports exposed: unreachable from the host directly
+
+  backend_2:
+    build: ./backend
+    container_name: backend_2
+    hostname: backend_2          # socket.gethostname() returns this name
+    networks:
+      - backend-net
+
+  backend_3:
+    build: ./backend
+    container_name: backend_3
+    hostname: backend_3          # socket.gethostname() returns this name
+    networks:
+      - backend-net
+
+  load-balancer:
+    image: nginx:alpine
+    container_name: load-balancer
+    ports:
+      - "80:80"
+    volumes:
+      # Mount one configuration at a time. Start with round-robin:
+      - ./nginx/nginx.round-robin.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - backend-net
+    depends_on:
+      - backend_1
+      - backend_2
+      - backend_3
+
+networks:
+  backend-net:
+    driver: bridge

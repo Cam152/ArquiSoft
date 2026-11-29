@@ -1,0 +1,47 @@
+$ docker run --rm --network host httpd:2.4-alpine ab -l -n 300 -c 10 http://localhost/api/hello
+This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking localhost (be patient)
+Completed 100 requests
+Completed 200 requests
+Completed 300 requests
+Finished 300 requests
+
+
+Server Software:        nginx/1.31.10
+Server Hostname:        localhost
+Server Port:            80
+
+Document Path:          /api/hello
+Document Length:        Variable
+
+Concurrency Level:      10
+Time taken for tests:   5.384 seconds
+Complete requests:      300
+Failed requests:        0
+Total transferred:      71334 bytes
+HTML transferred:       26334 bytes
+Requests per second:    55.72 [#/sec] (mean)
+Time per request:       179.470 [ms] (mean)
+Time per request:       17.947 [ms] (mean, across all concurrent requests)
+Transfer rate:          12.94 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.1      0       1
+Processing:    52  167  70.3    160     303
+Waiting:       52  167  70.3    160     303
+Total:         52  167  70.3    160     303
+
+Percentage of the requests served within a certain time (ms)
+  50%    160
+  66%    200
+  75%    223
+  80%    242
+  90%    266
+  95%    286
+  98%    300
+  99%    301
+ 100%    303 (longest request)

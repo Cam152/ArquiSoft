@@ -1,0 +1,23 @@
+$ sed -i "s#nginx.round-robin.conf#nginx.least-conn.conf#" docker-compose.yml
+
+$ grep "nginx.conf:ro" docker-compose.yml
+      - ./nginx/nginx.least-conn.conf:/etc/nginx/nginx.conf:ro
+
+$ docker compose up -d --no-deps load-balancer
+ Container load-balancer Recreate 
+ Container load-balancer Recreated 
+ Container load-balancer Starting 
+ Container load-balancer Started 
+
+$ docker logs load-balancer 2>&1 | tail -4
+/docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+/docker-entrypoint.sh: Configuration complete; ready for start up
+
+$ docker compose ps --format "table {{.Name}}\t{{.Status}}"
+NAME            STATUS
+backend_1       Up 3 minutes
+backend_2       Up 3 minutes
+backend_3       Up 26 seconds
+load-balancer   Up Less than a second

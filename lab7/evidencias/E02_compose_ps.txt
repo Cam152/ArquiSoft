@@ -1,0 +1,12 @@
+$ docker compose ps --format "table {{.Name}}\t{{.Service}}\t{{.Status}}\t{{.Ports}}"
+NAME            SERVICE         STATUS         PORTS
+backend_1       backend_1       Up 6 minutes   
+backend_2       backend_2       Up 6 minutes   
+backend_3       backend_3       Up 3 minutes   
+load-balancer   load-balancer   Up 2 minutes   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+
+$ docker network inspect scaling-patterns_backend-net --format "{{range .Containers}}{{.Name}} {{.IPv4Address}}{{println}}{{end}}"
+backend_3 192.168.32.4/20
+load-balancer 192.168.32.5/20
+backend_2 192.168.32.3/20
+backend_1 192.168.32.2/20

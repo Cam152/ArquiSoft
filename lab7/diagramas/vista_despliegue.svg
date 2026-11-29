@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2a52"/></marker>
+    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3f9b5c"/></marker>
+    <g id="icon">
+      <rect x="0" y="0" width="16" height="20" rx="2" fill="none" stroke-width="1.6"/>
+      <rect x="-5" y="4" width="9" height="4" rx="1" stroke-width="1.6"/>
+      <rect x="-5" y="12" width="9" height="4" rx="1" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <rect width="1500" height="900" fill="#ffffff"/>
+
+  <text x="120" y="40" font-size="15" font-weight="600" fill="#444" text-anchor="middle">Actor externo</text>
+  <text x="720" y="40" font-size="15" font-weight="600" fill="#444" text-anchor="middle">Elementos de entorno</text>
+  <text x="1355" y="40" font-size="15" font-weight="600" fill="#444" text-anchor="middle">Elementos de software</text>
+
+  <!-- Node -->
+  <rect x="268" y="64" width="924" height="676" rx="10" fill="#e9ebf0"/>
+  <rect x="260" y="56" width="924" height="676" rx="10" fill="#f4f5f8" stroke="#3a3f55" stroke-width="2"/>
+  <text x="282" y="86" font-size="15" font-weight="700" fill="#222">«nodo» Equipo anfitrión (Linux / macOS / WSL 2)</text>
+  <rect x="282" y="102" width="880" height="610" rx="6" fill="none" stroke="#9aa0b3" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="300" y="128" font-size="13.5" font-weight="700" fill="#222">«entorno de ejecución» Docker Engine + Docker Compose · proyecto scaling-patterns · 4 servicios · 1 red bridge</text>
+
+  <!-- Network -->
+  <text x="400" y="684" font-size="13" font-weight="700" fill="#2f6fb5" text-anchor="middle">backend-net</text>
+  <text x="400" y="700" font-size="10.5" fill="#777" text-anchor="middle">driver: bridge</text>
+  <line x1="400" y1="250" x2="400" y2="660" stroke="#2f6fb5" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Client + published port -->
+  <rect x="20" y="186" width="200" height="74" rx="37" fill="#1f2a52"/>
+  <text x="120" y="218" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">Cliente HTTP</text>
+  <text x="120" y="240" font-size="12" fill="#c9cfe6" text-anchor="middle">curl · navegador · ab</text>
+  <line x1="220" y1="223" x2="232" y2="223" stroke="#1f2a52" stroke-width="2.2"/>
+  <text x="226" y="202" font-size="11.5" font-weight="700" fill="#1f2a52">http://localhost</text>
+  <rect x="236" y="212" width="52" height="22" rx="4" fill="#e0a020"/>
+  <text x="262" y="228" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">:80</text>
+  <line x1="288" y1="223" x2="504" y2="223" stroke="#e0a020" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arr)"/>
+
+  <!-- container template rows: y = 160, 290, 420, 550 ; height 110 -->
+  <!-- load-balancer -->
+  <circle cx="400" cy="258" r="7" fill="#fff" stroke="#2f6fb5" stroke-width="3"/>
+  <line x1="407" y1="258" x2="508" y2="258" stroke="#9aa0b3" stroke-width="1.4"/>
+  <rect x="508" y="168" width="600" height="110" rx="5" fill="#fff" stroke="#2b2f3a" stroke-width="2"/>
+  <rect x="508" y="168" width="6" height="110" fill="#c0392b"/>
+  <text x="530" y="194" font-size="11" fill="#777">«contenedor»</text>
+  <text x="608" y="195" font-size="16.5" font-weight="700" fill="#222">load-balancer</text>
+  <text x="530" y="220" font-size="13" fill="#333">nginx:alpine · único contenedor con puerto publicado (80:80)</text>
+  <text x="530" y="242" font-size="12" fill="#555">volumen :ro → ./nginx/nginx.&lt;algoritmo&gt;.conf → /etc/nginx/nginx.conf</text>
+  <text x="530" y="262" font-size="11.5" fill="#777">depends_on: backend_1, backend_2, backend_3 · se recrea sola con --no-deps</text>
+  <rect x="1032" y="182" width="62" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9"/>
+  <text x="1063" y="198" font-size="11.5" font-weight="700" fill="#333" text-anchor="middle">tcp 80</text>
+
+  <!-- backends -->
+  <g>
+    <circle cx="400" cy="365" r="7" fill="#fff" stroke="#2f6fb5" stroke-width="3"/>
+    <line x1="407" y1="365" x2="508" y2="365" stroke="#9aa0b3" stroke-width="1.4"/>
+    <rect x="508" y="310" width="600" height="110" rx="5" fill="#fff" stroke="#2b2f3a" stroke-width="2"/>
+    <rect x="508" y="310" width="6" height="110" fill="#3f9b5c"/>
+    <text x="530" y="336" font-size="11" fill="#777">«contenedor»</text>
+    <text x="608" y="337" font-size="16.5" font-weight="700" fill="#222">backend_1</text>
+    <text x="530" y="362" font-size="13" fill="#333">build ./backend → python:3.11-slim + Flask · hostname backend_1</text>
+    <text x="530" y="384" font-size="12" fill="#555">sin puerto publicado: solo alcanzable dentro de backend-net</text>
+    <text x="530" y="404" font-size="11.5" fill="#777">sin estado: no guarda sesión ni datos locales</text>
+    <rect x="1022" y="324" width="72" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9"/>
+    <text x="1058" y="340" font-size="11.5" font-weight="700" fill="#333" text-anchor="middle">tcp 5000</text>
+  </g>
+  <g transform="translate(0,140)">
+    <circle cx="400" cy="365" r="7" fill="#fff" stroke="#2f6fb5" stroke-width="3"/>
+    <line x1="407" y1="365" x2="508" y2="365" stroke="#9aa0b3" stroke-width="1.4"/>
+    <rect x="508" y="310" width="600" height="110" rx="5" fill="#fff" stroke="#2b2f3a" stroke-width="2"/>
+    <rect x="508" y="310" width="6" height="110" fill="#3f9b5c"/>
+    <text x="530" y="336" font-size="11" fill="#777">«contenedor»</text>
+    <text x="608" y="337" font-size="16.5" font-weight="700" fill="#222">backend_2</text>
+    <text x="530" y="362" font-size="13" fill="#333">build ./backend → python:3.11-slim + Flask · hostname backend_2</text>
+    <text x="530" y="384" font-size="12" fill="#555">sin puerto publicado: solo alcanzable dentro de backend-net</text>
+    <text x="530" y="404" font-size="11.5" fill="#777">sin estado: no guarda sesión ni datos locales</text>
+    <rect x="1022" y="324" width="72" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9"/>
+    <text x="1058" y="340" font-size="11.5" font-weight="700" fill="#333" text-anchor="middle">tcp 5000</text>
+  </g>
+  <g transform="translate(0,280)">
+    <circle cx="400" cy="365" r="7" fill="#fff" stroke="#2f6fb5" stroke-width="3"/>
+    <line x1="407" y1="365" x2="508" y2="365" stroke="#9aa0b3" stroke-width="1.4"/>
+    <rect x="508" y="310" width="600" height="110" rx="5" fill="#fff" stroke="#2b2f3a" stroke-width="2"/>
+    <rect x="508" y="310" width="6" height="110" fill="#3f9b5c"/>
+    <text x="530" y="336" font-size="11" fill="#777">«contenedor»</text>
+    <text x="608" y="337" font-size="16.5" font-weight="700" fill="#222">backend_3</text>
+    <text x="530" y="362" font-size="13" fill="#333">build ./backend → python:3.11-slim + Flask · hostname backend_3</text>
+    <text x="530" y="384" font-size="12" fill="#555">sin puerto publicado: solo alcanzable dentro de backend-net</text>
+    <text x="530" y="404" font-size="11.5" fill="#777">sin estado: no guarda sesión ni datos locales</text>
+    <rect x="1022" y="324" width="72" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9"/>
+    <text x="1058" y="340" font-size="11.5" font-weight="700" fill="#333" text-anchor="middle">tcp 5000</text>
+  </g>
+
+  <!-- brace: horizontal scaling -->
+  <path d="M1116,310 h12 v400 h-12" fill="none" stroke="#3f9b5c" stroke-width="1.6"/>
+  <text transform="translate(1146,512) rotate(90)" font-size="12.5" font-weight="700" fill="#2d6e42" text-anchor="middle">escalamiento horizontal · k = 3 réplicas</text>
+
+  <!-- software elements + deployed_in -->
+  <g font-size="14" font-weight="600" fill="#222">
+    <rect x="1240" y="200" width="230" height="46" rx="4" fill="#fbe3e1" stroke="#c0392b" stroke-width="1.8"/>
+    <g transform="translate(1258,213)" stroke="#c0392b" fill="#fbe3e1"><use href="#icon"/></g>
+    <text x="1365" y="228" text-anchor="middle">load-balancer</text>
+    <rect x="1240" y="342" width="230" height="46" rx="4" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.8"/>
+    <g transform="translate(1258,355)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+    <text x="1365" y="370" text-anchor="middle">backend_1</text>
+    <rect x="1240" y="482" width="230" height="46" rx="4" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.8"/>
+    <g transform="translate(1258,495)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+    <text x="1365" y="510" text-anchor="middle">backend_2</text>
+    <rect x="1240" y="622" width="230" height="46" rx="4" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.8"/>
+    <g transform="translate(1258,635)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+    <text x="1365" y="650" text-anchor="middle">backend_3</text>
+  </g>
+  <g stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)">
+    <line x1="1238" y1="223" x2="1112" y2="223"/>
+    <line x1="1238" y1="365" x2="1112" y2="365"/>
+    <line x1="1238" y1="505" x2="1112" y2="505"/>
+    <line x1="1238" y1="645" x2="1112" y2="645"/>
+  </g>
+
+  <!-- Legend -->
+  <rect x="20" y="760" width="1460" height="120" rx="8" fill="#fff" stroke="#d6d9e0"/>
+  <text x="40" y="786" font-size="13" font-weight="700" fill="#222">Convenciones</text>
+  <rect x="40" y="798" width="28" height="18" rx="3" fill="#f4f5f8" stroke="#3a3f55" stroke-width="1.6"/>
+  <text x="76" y="812" font-size="12.5" fill="#333">Nodo</text>
+  <rect x="140" y="798" width="28" height="18" rx="3" fill="none" stroke="#9aa0b3" stroke-dasharray="4 3"/>
+  <text x="176" y="812" font-size="12.5" fill="#333">Entorno de ejecución</text>
+  <rect x="330" y="798" width="28" height="18" rx="3" fill="#fff" stroke="#2b2f3a" stroke-width="1.6"/>
+  <text x="366" y="812" font-size="12.5" fill="#333">Contenedor</text>
+  <rect x="470" y="797" width="58" height="20" rx="4" fill="#eceef3" stroke="#b9bdc9"/>
+  <text x="499" y="811" font-size="11" font-weight="700" fill="#333" text-anchor="middle">tcp N</text>
+  <text x="536" y="812" font-size="12.5" fill="#333">Puerto interno</text>
+  <rect x="660" y="797" width="40" height="20" rx="4" fill="#e0a020"/>
+  <text x="680" y="811" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">:N</text>
+  <text x="708" y="812" font-size="12.5" fill="#333">Puerto publicado en el anfitrión</text>
+  <line x1="940" y1="807" x2="980" y2="807" stroke="#2f6fb5" stroke-width="4"/>
+  <circle cx="960" cy="807" r="6" fill="#fff" stroke="#2f6fb5" stroke-width="3"/>
+  <text x="990" y="812" font-size="12.5" fill="#333">Red bridge (el círculo indica conexión del contenedor)</text>
+  <rect x="40" y="830" width="28" height="18" rx="3" fill="#fbe3e1" stroke="#c0392b" stroke-width="1.6"/>
+  <text x="76" y="844" font-size="12.5" fill="#333">Entrada (balanceador)</text>
+  <rect x="250" y="830" width="28" height="18" rx="3" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.6"/>
+  <text x="286" y="844" font-size="12.5" fill="#333">Lógica (réplica)</text>
+  <line x1="420" y1="839" x2="466" y2="839" stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+  <text x="476" y="844" font-size="12.5" fill="#333">deployed_in (asignación)</text>
+  <line x1="660" y1="839" x2="706" y2="839" stroke="#1f2a52" stroke-width="2.2" marker-end="url(#arr)"/>
+  <text x="716" y="844" font-size="12.5" fill="#333">Acceso externo</text>
+  <text x="40" y="870" font-size="11.5" fill="#777">Fuente: lab7/scaling-patterns/docker-compose.yml. Nginx resuelve backend_1, backend_2 y backend_3 por nombre con el DNS interno de Docker.</text>
+</svg>

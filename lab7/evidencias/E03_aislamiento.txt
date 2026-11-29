@@ -1,0 +1,8 @@
+$ curl http://localhost:5000/api/status
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0
+curl: (7) Failed to connect to localhost port 5000 after 1 ms: Could not connect to server
+
+$ docker compose port backend_1 5000
+no port 5000/tcp for container backend_1: 

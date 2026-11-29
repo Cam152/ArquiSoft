@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="860" viewBox="0 0 1500 860" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2a52"/></marker>
+    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3f9b5c"/></marker>
+    <g id="icon">
+      <rect x="0" y="0" width="16" height="20" rx="2" fill="none" stroke-width="1.6"/>
+      <rect x="-5" y="4" width="9" height="4" rx="1" stroke-width="1.6"/>
+      <rect x="-5" y="12" width="9" height="4" rx="1" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <rect width="1500" height="860" fill="#ffffff"/>
+
+  <!-- Headers -->
+  <text x="140" y="40" font-size="15" font-weight="600" fill="#444" text-anchor="middle">Actor externo</text>
+  <text x="560" y="40" font-size="15" font-weight="600" fill="#444" text-anchor="middle">Punto único de entrada</text>
+  <text x="1130" y="40" font-size="15" font-weight="600" fill="#444" text-anchor="middle">Pool de réplicas (escalamiento horizontal)</text>
+
+  <!-- Client -->
+  <rect x="40" y="330" width="200" height="74" rx="37" fill="#1f2a52"/>
+  <text x="140" y="362" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">Cliente HTTP</text>
+  <text x="140" y="384" font-size="12" fill="#c9cfe6" text-anchor="middle">curl · navegador · ab</text>
+
+  <!-- client -> LB -->
+  <line x1="240" y1="367" x2="408" y2="367" stroke="#1f2a52" stroke-width="2.4" marker-end="url(#arr)"/>
+  <text x="324" y="352" font-size="12.5" font-weight="600" fill="#1f2a52" text-anchor="middle">HTTP/REST</text>
+  <text x="324" y="390" font-size="11.5" fill="#555" text-anchor="middle">GET /api/hello</text>
+  <text x="324" y="406" font-size="11.5" fill="#555" text-anchor="middle">GET /api/status</text>
+  <rect x="396" y="355" width="24" height="24" fill="#fff" stroke="#c0392b" stroke-width="2"/>
+  <text x="408" y="430" font-size="11" fill="#c0392b" text-anchor="middle">:80</text>
+
+  <!-- LB component -->
+  <rect x="420" y="285" width="290" height="165" rx="6" fill="#fbe3e1" stroke="#c0392b" stroke-width="2"/>
+  <g transform="translate(440,302)" stroke="#c0392b" fill="#fbe3e1"><use href="#icon"/></g>
+  <text x="470" y="318" font-size="17" font-weight="700" fill="#222">load-balancer</text>
+  <text x="440" y="350" font-size="13" fill="#333">Nginx (nginx:alpine)</text>
+  <text x="440" y="372" font-size="13" fill="#333">upstream <tspan font-family="monospace" font-weight="700">backend_pool</tspan></text>
+  <text x="440" y="394" font-size="13" fill="#333">location /api/ → proxy_pass</text>
+  <text x="440" y="424" font-size="11.5" fill="#777">Reverse proxy + balanceador de carga</text>
+
+  <!-- Pool group -->
+  <rect x="860" y="70" width="560" height="690" rx="10" fill="#f6faf7" stroke="#3f9b5c" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text x="880" y="98" font-size="14" font-weight="700" fill="#2d6e42">backend_pool · k = 3 réplicas idénticas y sin estado</text>
+  <text x="880" y="118" font-size="12" fill="#555">Misma imagen (./backend), mismo código, ningún estado de sesión en memoria</text>
+
+  <!-- Replicas -->
+  <rect x="900" y="145" width="480" height="120" rx="6" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="2"/>
+  <g transform="translate(920,162)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+  <text x="950" y="178" font-size="17" font-weight="700" fill="#222">backend_1</text>
+  <text x="920" y="208" font-size="13" fill="#333">Flask (python:3.11-slim) · puerto 5000</text>
+  <text x="920" y="230" font-size="13" fill="#333">INSTANCE_ID = socket.gethostname()</text>
+  <text x="920" y="252" font-size="11.5" fill="#777">Responde {"instance", "message", "processing_ms"}</text>
+
+  <rect x="900" y="300" width="480" height="120" rx="6" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="2"/>
+  <g transform="translate(920,317)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+  <text x="950" y="333" font-size="17" font-weight="700" fill="#222">backend_2</text>
+  <text x="920" y="363" font-size="13" fill="#333">Flask (python:3.11-slim) · puerto 5000</text>
+  <text x="920" y="385" font-size="13" fill="#333">INSTANCE_ID = socket.gethostname()</text>
+  <text x="920" y="407" font-size="11.5" fill="#777">Responde {"instance", "message", "processing_ms"}</text>
+
+  <rect x="900" y="455" width="480" height="120" rx="6" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="2"/>
+  <g transform="translate(920,472)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+  <text x="950" y="488" font-size="17" font-weight="700" fill="#222">backend_3</text>
+  <text x="920" y="518" font-size="13" fill="#333">Flask (python:3.11-slim) · puerto 5000</text>
+  <text x="920" y="540" font-size="13" fill="#333">INSTANCE_ID = socket.gethostname()</text>
+  <text x="920" y="562" font-size="11.5" fill="#777">Responde {"instance", "message", "processing_ms"}</text>
+
+  <!-- ghost replica -->
+  <rect x="900" y="615" width="480" height="110" rx="6" fill="none" stroke="#3f9b5c" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <text x="920" y="650" font-size="16" font-weight="700" fill="#3f9b5c">backend_N …</text>
+  <text x="920" y="676" font-size="12.5" fill="#555">Escalar = agregar otra réplica idéntica y una línea</text>
+  <text x="920" y="696" font-size="12.5" fill="#555"><tspan font-family="monospace">server backend_N:5000;</tspan> en el upstream</text>
+
+  <!-- fan-out connectors -->
+  <path d="M710,367 C790,367 790,205 896,205" fill="none" stroke="#1f2a52" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M710,367 C790,367 790,360 896,360" fill="none" stroke="#1f2a52" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M710,367 C790,367 790,515 896,515" fill="none" stroke="#1f2a52" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M710,367 C850,367 850,670 896,670" fill="none" stroke="#1f2a52" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+  <circle cx="710" cy="367" r="5" fill="#1f2a52"/>
+
+  <!-- connector property -->
+  <rect x="420" y="520" width="400" height="150" rx="8" fill="#fff8e6" stroke="#d99a1e" stroke-width="1.6"/>
+  <text x="440" y="548" font-size="13.5" font-weight="700" fill="#8a5d00">Conector HTTP (proxy_pass) · propiedad: algoritmo</text>
+  <text x="440" y="576" font-size="13" fill="#333"><tspan font-weight="700">Round Robin</tspan> (por defecto): 1 → 2 → 3 → 1 …</text>
+  <text x="440" y="600" font-size="13" fill="#333"><tspan font-family="monospace" font-weight="700">least_conn</tspan>: réplica con menos conexiones activas</text>
+  <text x="440" y="624" font-size="13" fill="#333"><tspan font-family="monospace" font-weight="700">ip_hash</tspan>: la misma IP llega siempre a la misma réplica</text>
+  <text x="440" y="652" font-size="11.5" fill="#777">Se elige montando nginx.&lt;algoritmo&gt;.conf; solo cambia el upstream</text>
+  <line x1="700" y1="520" x2="740" y2="372" stroke="#d99a1e" stroke-width="1.4" stroke-dasharray="4 4"/>
+
+  <!-- Legend -->
+  <rect x="40" y="780" width="1380" height="62" rx="8" fill="#fff" stroke="#d6d9e0"/>
+  <text x="60" y="804" font-size="13" font-weight="700" fill="#222">Convenciones</text>
+  <rect x="60" y="814" width="26" height="16" rx="3" fill="#fbe3e1" stroke="#c0392b" stroke-width="1.6"/>
+  <text x="94" y="827" font-size="12.5" fill="#333">Entrada (balanceador)</text>
+  <rect x="250" y="814" width="26" height="16" rx="3" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.6"/>
+  <text x="284" y="827" font-size="12.5" fill="#333">Lógica (réplica)</text>
+  <rect x="410" y="814" width="26" height="16" rx="3" fill="none" stroke="#3f9b5c" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="444" y="827" font-size="12.5" fill="#333">Réplica que se puede agregar</text>
+  <rect x="640" y="814" width="16" height="16" fill="#fff" stroke="#c0392b" stroke-width="1.8"/>
+  <text x="664" y="827" font-size="12.5" fill="#333">Puerto expuesto</text>
+  <line x1="800" y1="822" x2="846" y2="822" stroke="#1f2a52" stroke-width="2.2" marker-end="url(#arr)"/>
+  <text x="856" y="827" font-size="12.5" fill="#333">Conector HTTP (petición/respuesta)</text>
+  <text x="1110" y="827" font-size="12.5" fill="#333">Fuente: lab7/scaling-patterns/</text>
+</svg>

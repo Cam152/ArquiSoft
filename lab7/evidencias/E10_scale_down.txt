@@ -1,0 +1,20 @@
+$ docker compose stop backend_3
+ Container backend_3 Stopping 
+ Container backend_3 Stopped 
+
+$ for i in $(seq 1 6); do
+  curl -s http://localhost/api/hello | python3 -c \
+    "import sys, json; d = json.load(sys.stdin); print(d['instance'])"
+done
+backend_2
+backend_1
+backend_2
+backend_1
+backend_2
+backend_1
+
+$ docker compose ps --format "table {{.Name}}\t{{.Status}}\t{{.Ports}}"
+NAME            STATUS         PORTS
+backend_1       Up 2 minutes   
+backend_2       Up 2 minutes   
+load-balancer   Up 3 minutes   0.0.0.0:80->80/tcp, [::]:80->80/tcp

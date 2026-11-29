@@ -1,0 +1,13 @@
+$ diff nginx/nginx.round-robin.conf nginx/nginx.least-conn.conf
+6,7c6
+<         # Round Robin is the default: no extra directive needed.
+<         # Requests cycle: backend_1 → backend_2 → backend_3 → backend_1 → ...
+---
+>         least_conn; # Route to the replica with fewest active connections.
+
+$ diff nginx/nginx.round-robin.conf nginx/nginx.ip-hash.conf
+6,7c6
+<         # Round Robin is the default: no extra directive needed.
+<         # Requests cycle: backend_1 → backend_2 → backend_3 → backend_1 → ...
+---
+>         ip_hash; # A given client IP always reaches the same replica.

@@ -1,0 +1,21 @@
+$ sed -i "s#nginx.least-conn.conf#nginx.ip-hash.conf#" docker-compose.yml
+
+$ docker compose up -d --no-deps load-balancer
+ Container load-balancer Recreate 
+ Container load-balancer Recreated 
+ Container load-balancer Starting 
+ Container load-balancer Started 
+
+$ docker exec load-balancer grep -E "least_conn|ip_hash|Round Robin is" /etc/nginx/nginx.conf
+        ip_hash; # A given client IP always reaches the same replica.
+
+$ for i in $(seq 1 6); do
+  curl -s http://localhost/api/hello | python3 -c \
+    "import sys, json; d = json.load(sys.stdin); print(d['instance'])"
+done
+backend_3
+backend_3
+backend_3
+backend_3
+backend_3
+backend_3
