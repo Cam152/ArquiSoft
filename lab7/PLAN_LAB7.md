@@ -28,7 +28,7 @@ Abrir `l7_1b.pdf`, revisar la parte indicada y avisar por el grupo si hay que co
 | **Miguel Angel Zamudio Villa** | Nombres completos y texto introductorio de las vistas | §1, §2 (intro) |
 | **Camilo Borja Rojas** | Vista de componentes y conectores y su descripción | §2.1 |
 | **David Fernando Benjumea Mora** | Vista de despliegue, aislamiento y upstreams | §2.2, §3.2–§3.5 |
-| **Cristian Felipe Moreno Gomez** | Round Robin, cambio de algoritmo, Least Connections e IP Hash | §3.6–§3.9 |
+| **Cristian Felipe Moreno Gómez** | Round Robin, cambio de algoritmo, Least Connections e IP Hash | §3.6–§3.9 |
 | **Esteban Prieto Lugo** | Bajar y restaurar una réplica (disponibilidad) | §3.10–§3.11 |
 | **Maicol Sebastián Olarte Ramírez** | Prueba de carga y armado final | §3.12 |
 
@@ -46,8 +46,8 @@ Están explicadas en el informe; se resumen aquí para la revisión:
 - **`hostname: backend_N`:** se agregó a cada réplica en `docker-compose.yml`. Con solo `container_name`, `instance` mostraba el ID del contenedor y no `backend_1`.
 - **Restaurar una réplica:** `backend_3` tarda unos 10 s en volver a la rotación. Es el `fail_timeout` por defecto de Nginx.
 - **`ab`:** se usó con `-l`. Sin esa opción, `ab` cuenta como fallos las respuestas de tamaño distinto, y aquí el tamaño cambia con `processing_ms`. Con `-l` hubo 0 fallos. Se corrió desde la imagen `httpd:2.4-alpine`.
-- **Rendimiento con 3 y 2 réplicas casi igual (55,7 y 53,7 peticiones/s):** el límite lo pone el cliente (10 peticiones concurrentes × ~180 ms), no las réplicas.
-- **Least Connections:** con réplicas iguales reparte igual que Round Robin. La diferencia se mostró congelando `backend_1` con `docker pause` (evidencia `E07b`).
+- **Rendimiento con 3 y 2 réplicas casi igual (55,7 y 53,7 peticiones/s):** el límite lo pone el cliente (10 peticiones concurrentes ÷ ~0,18 s por petición ≈ 55 peticiones/s), no las réplicas.
+- **Least Connections:** con réplicas iguales reparte de forma pareja, como Round Robin, aunque su reparto puede variar un poco entre corridas. La diferencia se mostró congelando `backend_1` con `docker pause` (evidencia `E07b`).
 - **Evidencias en texto, no en capturas de pantalla:** cada evidencia es el comando con su salida real.
 - **Puerto 80:** para ejecutar el laboratorio hay que liberarlo, porque `agr-proxy-rp` de AGORA lo ocupa (`docker stop agr-proxy-rp` y al terminar `docker start agr-proxy-rp`).
 
