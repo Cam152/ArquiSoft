@@ -127,6 +127,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Dependencias de desarrollo (TypeScript)
+        run: npm ci --no-audit --no-fund
+      - name: Revisión de tipos
+        run: npm run typecheck
       - name: Pruebas contra servicios simulados
         run: npm test
 
@@ -230,6 +234,8 @@ jobs:
           curl --fail --silent --show-error --user agora:agora http://localhost:15672/api/exchanges/%2F/agora.votes
           # CLI de administración contra el gateway
           docker compose run --rm agr-admin-fr elections list
+          # CF4: el gateway expone sus seis circuitos y todos arrancan cerrados
+          docker compose exec -T agr-gateway-or node -e 'fetch("http://localhost:8080/admin/circuits", { headers: { "X-API-Key": process.env.ADMIN_API_KEY } }).then((r) => r.json()).then(({ circuits }) => { console.log(circuits.map((c) => c.service + ": " + c.state).join(", ")); if (circuits.length !== 6 || circuits.some((c) => c.state !== "closed")) process.exit(1); })'
           # S5: la cadena de hashes de la auditoría está intacta (código 1 si no)
           docker compose run --rm agr-admin-fr audit verify
       - name: Logs (si algo falló)

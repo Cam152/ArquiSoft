@@ -125,6 +125,13 @@ evidencias y su parte del documento:
 | Maicol | Pruebas de rendimiento y RD2 · Autoscaling | k6 contra el clúster para RD1; `HorizontalPodAutoscaler` y `requests` de CPU para RD2. Resultados y gráficas en `p4/rd1/` y `p4/rd2/` | RD1 (pruebas y análisis), RD2 y estructura por capas |
 | Camilo | S3 en Kubernetes e IO1 · Interoperabilidad | NetworkPolicies a partir de `p3/s3/flujos-permitidos.md` y la matriz de alcanzabilidad entre pods en `p4/seguridad/s3/`; escenario de interoperabilidad en `p4/io1/`. S5 verificado en el clúster | S3 y S5 en Kubernetes, IO1 y estructura de descomposición |
 
+### Avance
+
+| Escenario | Estado | Evidencia |
+|---|---|---|
+| CF4 · Circuit Breaker + Retry | En `main` (PR #22). Pruebas del gateway 47/47 y verificación de punta a punta 13/13: con un servicio congelado, el gateway pasa de esperar ≈ 5 s a responder 503 en ≈ 25 ms, y se recupera solo cuando el servicio vuelve | [`p4/cf4/`](p4/cf4/README.md) |
+| RD1, RD2, CF1, CF2, CF3, IO1 y S1–S5 en k3s | En desarrollo | — |
+
 ### Forma de trabajo
 
 - **Ramas.** Cada integrante trabaja en `p4/<nombre>` y todo entra a `main` por Pull Request.
@@ -198,7 +205,7 @@ Dos garantías guían el diseño:
 | `agr-proxy-rp` | Nginx (Alpine 3.22) | 443, 80 | Cristian (S2), Miguel (S1), Esteban (S4) | Única entrada: TLS, enrutamiento, encabezados de seguridad, límites |
 | `agr-web-fr` | TypeScript, Next.js (SSR) | 3000 | Cristian | Aplicación web del votante |
 | `agr-admin-fr` | Go, Cobra | — (bajo demanda) | Maicol | CLI `agora` del administrador |
-| `agr-gateway-or` | TypeScript, Node.js 22 | 8080 | David | API Gateway, BFF y saga del voto; sin estado (1 a N réplicas) |
+| `agr-gateway-or` | TypeScript, Node.js 22 | 8080 | David | API Gateway, BFF y saga del voto; circuit breaker por servicio (CF4); sin estado (1 a N réplicas) |
 | `agr-auth-lo` | Java 21, Spring Boot | 8081 | Esteban | Inicio de sesión, JWT y bloqueo de cuentas |
 | `agr-voter-lo` | Java 21, Spring Boot | 8001 | Camilo | Participación: quién ya votó en qué elección |
 | `agr-election-lo` | Python, FastAPI, Strawberry | 8000 | David | Elecciones y candidatos (REST y GraphQL) |
@@ -372,9 +379,15 @@ Desde fuera se llega por `https://localhost/api/...`; dentro de Docker, por `htt
 | `POST /admin/elections/{id}/candidates`, `DELETE .../candidates/{cid}` | CLI | Candidatos |
 | `POST /admin/elections/{id}/activate`, `.../close` | CLI | Abrir y cerrar |
 | `GET /admin/audit`, `GET /admin/audit/verify` | CLI | Auditoría y su verificación |
+| `GET /admin/circuits` | Operación | Estado del circuit breaker de cada servicio: `closed`, `open` o `half_open`, fallos seguidos y rechazos (CF4) |
 | `GET /health` | Docker | Healthcheck |
 
 Las rutas `/admin/...` solo funcionan por la red interna: en el proxy, `/api/admin/...` responde 404.
+
+Si un servicio falla 5 veces seguidas, el gateway abre su circuito y durante 10 s responde **503 con `Retry-After`**
+sin llamarlo. Pasado ese tiempo deja pasar una llamada de prueba y, si sale bien, vuelve a la normalidad. Las lecturas
+(GET) que fallan por un error pasajero se reintentan hasta 2 veces; las escrituras nunca (ver
+[`p4/cf4/`](p4/cf4/README.md)).
 
 ## 8. Cómo funciona un voto
 
@@ -382,7 +395,9 @@ Las rutas `/admin/...` solo funcionan por la red interna: en el proxy, `/api/adm
 2. El gateway pide a `agr-auth-lo` validar el token, comprueba en `agr-election-lo` que la elección esté abierta y el
    candidato le pertenezca, marca la participación en `agr-voter-lo` (409 si ya votó) y guarda el voto en
    `agr-vote-lo` con una `Idempotency-Key`.
-3. Si guardar el voto falla de forma confirmada, el gateway **compensa** desmarcando la participación (saga).
+3. Si guardar el voto falla de forma confirmada, el gateway **compensa** desmarcando la participación (saga). Si el
+   circuito de `agr-vote-lo` está abierto, el voto no sale del gateway: se compensa igual y el votante recibe 503 con
+   el aviso de que su voto no quedó registrado.
 4. `agr-vote-lo` publica `VoteRegistered` en el exchange `agora.votes` (con outbox, por si el broker no está).
 5. RabbitMQ entrega una copia a `agr-results-lo`, que suma el voto en Redis y lo transmite por SSE, y otra a
    `agr-audit-lo`, que lo guarda encadenado al evento anterior. Ambos ignoran eventos repetidos (`event_id`).
@@ -399,6 +414,8 @@ Todas tienen un valor por defecto en `docker-compose.yml`; para cambiarlas se co
 | `LOGIN_RATE`, `LOGIN_BURST` | `5r/m`, `5` | Límite de inicio de sesión por IP en el proxy (S4) |
 | `PROXY_HTTP_PORT` | `80` | Puerto del equipo para el 80 del proxy, si está ocupado |
 | `CORS_ORIGINS` | `https://localhost` | Orígenes permitidos en el gateway |
+| `CB_FAILURE_THRESHOLD`, `CB_RESET_TIMEOUT_MS` | `5`, `10000` | Circuit breaker del gateway: fallos seguidos que abren el circuito (`0` lo desactiva) y milisegundos que queda abierto (CF4) |
+| `RETRY_MAX`, `RETRY_BASE_MS` | `2`, `100` | Reintentos de las lecturas del gateway y espera antes del primero, que se duplica en cada uno (CF4) |
 | `NEXT_PUBLIC_GATEWAY_URL` | `/api` | URL de la API para el navegador (mismo origen) |
 | `GATEWAY_INTERNAL_URL` | `http://agr-gateway-or:8080` | URL del gateway para el servidor de la web |
 | `*_DB_USER`, `*_DB_PASSWORD`, `BROKER_*`, `RESULTS_DB_PASSWORD` | ver `.env.example` | Credenciales propias de cada base y del broker |
@@ -424,6 +441,12 @@ Prueba de punta a punta de `agr-vote-lo` con sus dependencias reales:
 ./agr-vote-lo/e2e/run.sh      # usa docker-compose.yml + docker-compose.test.yml
 ```
 
+Verificación del circuit breaker con AGORA levantado (Git Bash; congela `agr-election-lo` y mide cada fase):
+
+```bash
+bash p4/cf4/verificar-cf4.sh
+```
+
 ## 11. Problemas frecuentes
 
 | Síntoma | Solución |
@@ -435,6 +458,8 @@ Prueba de punta a punta de `agr-vote-lo` con sus dependencias reales:
 | La cuenta quedó bloqueada (423) | Esperar 15 minutos o `docker compose exec -T agr-auth-db psql -U postgres -d agr_auth_db -c "UPDATE voters SET failed_attempts=0, locked_until=NULL WHERE document='1001';"` |
 | "Demasiados intentos de ingreso" (429) | Esperar un minuto (límite por IP del proxy) |
 | "Ya votaste en esta elección" | Es correcto: cada votante vota una vez. Usar otro documento o `docker compose down -v` para empezar de cero |
+| Respuestas 503 "... no está disponible en este momento" con `Retry-After` | El circuito de ese servicio está abierto (CF4): falló 5 veces seguidas. Revisar el servicio con `docker compose ps` y sus logs; cuando vuelve, el gateway se recupera solo en 10 s o menos. Estado: `docker compose exec -T agr-gateway-or sh -c 'wget -qO- --header "X-API-Key: $ADMIN_API_KEY" http://localhost:8080/admin/circuits'` |
+| PowerShell: "npm.ps1 cannot be loaded because running scripts is disabled" | Usar `npm.cmd` en lugar de `npm` (por ejemplo `npm.cmd test`) o correr el comando en Git Bash |
 | El navegador muestra "No seguro" | Es el certificado autofirmado de desarrollo; el tráfico va cifrado |
 | Desarrollar la web con `npm run dev` | El gateway ya no publica el 8080: publicarlo solo en el equipo con un `docker-compose.override.yml` local (ver `agr-web-fr/.env.development`) |
 
@@ -457,9 +482,11 @@ Prueba de punta a punta de `agr-vote-lo` con sus dependencias reales:
 ├── docker-compose.test.yml  Prueba de punta a punta de agr-vote-lo
 ├── .env.example           Variables de entorno
 ├── artifacts/             Artefactos de las entregas (p3_1b.md, p2_1b.md y sus vistas)
-└── p3/                    Evidencias del Prototipo 3
-    ├── s1/  … s5/         Un escenario de seguridad por carpeta: scripts, antes y después
-    └── perf/              Pruebas de rendimiento R1 a R4, resultados y gráficas
+├── p3/                    Evidencias del Prototipo 3
+│   ├── s1/  … s5/         Un escenario de seguridad por carpeta: scripts, antes y después
+│   └── perf/              Pruebas de rendimiento R1 a R4, resultados y gráficas
+└── p4/                    Evidencias del Prototipo 4, una carpeta por escenario
+    └── cf4/               Circuit Breaker + Retry: verificación, evidencia y capturas
 ```
 
 ## 13. Equipo
