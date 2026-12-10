@@ -1,9 +1,11 @@
 import type { Config } from "../config.ts";
 import { HttpError } from "../http.ts";
+import type { Breakers } from "../resilience/breaker.ts";
 import {
   callUpstream,
   jsonOf,
   detailOf,
+  unavailableError,
   UpstreamError
 } from "./upstream.ts";
 
@@ -21,9 +23,11 @@ function unavailable(): HttpError {
 
 export class AuthClient {
   private readonly cfg: Config;
+  private readonly breakers: Breakers | undefined;
 
-  constructor(cfg: Config) {
+  constructor(cfg: Config, breakers?: Breakers) {
     this.cfg = cfg;
+    this.breakers = breakers;
   }
 
   async login(
@@ -46,11 +50,12 @@ export class AuthClient {
           password
         }),
         timeoutMs: this.cfg.upstreamTimeoutMs,
+        breaker: this.breakers?.for(SERVICE),
       });
 
     } catch (err) {
       if (err instanceof UpstreamError) {
-        throw unavailable();
+        throw unavailableError(SERVICE, err);
       }
       throw err;
     }
@@ -122,11 +127,12 @@ export class AuthClient {
           Authorization: authorization
         },
         timeoutMs: this.cfg.upstreamTimeoutMs,
+        breaker: this.breakers?.for(SERVICE),
       });
 
     } catch (err) {
       if (err instanceof UpstreamError) {
-        throw unavailable();
+        throw unavailableError(SERVICE, err);
       }
       throw err;
     }

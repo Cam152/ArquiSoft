@@ -40,6 +40,7 @@ export function createGateway(cfg: Config, log: Logger = (m) => console.log(m)):
         return;
       }
       if (err instanceof HttpError) {
+        for (const [name, value] of Object.entries(err.headers)) res.setHeader(name, value);
         sendError(res, err.status, err.message);
         return;
       }

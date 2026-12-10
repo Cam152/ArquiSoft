@@ -3,7 +3,8 @@
 
 import type { Config } from "../config.ts";
 import { HttpError } from "../http.ts";
-import { callUpstream, UpstreamError } from "./upstream.ts";
+import type { Breakers } from "../resilience/breaker.ts";
+import { callUpstream, unavailableError, UpstreamError } from "./upstream.ts";
 
 const SERVICE = "Voter Service";
 
@@ -13,12 +14,14 @@ function unavailable(): HttpError {
 
 export class VoterClient {
   private readonly cfg: Config;
+  private readonly breakers: Breakers | undefined;
 
-  constructor(cfg: Config) {
+  constructor(cfg: Config, breakers?: Breakers) {
     this.cfg = cfg;
+    this.breakers = breakers;
   }
 
-  private call(path: string, voterId: number, electionId: number) {
+  private call(path: string, voterId: number, electionId: number, useBreaker: boolean) {
     return callUpstream({
       service: SERVICE,
       url: `${this.cfg.voterUrl}${path}`,
@@ -29,6 +32,7 @@ export class VoterClient {
       },
       body: JSON.stringify({ voter_id: voterId, election_id: electionId }),
       timeoutMs: this.cfg.upstreamTimeoutMs,
+      breaker: useBreaker ? this.breakers?.for(SERVICE) : undefined,
     });
   }
 
@@ -36,9 +40,9 @@ export class VoterClient {
   async markVoted(voterId: number, electionId: number): Promise<void> {
     let res;
     try {
-      res = await this.call("/voters/mark-voted", voterId, electionId);
+      res = await this.call("/voters/mark-voted", voterId, electionId, true);
     } catch (err) {
-      if (err instanceof UpstreamError) throw unavailable();
+      if (err instanceof UpstreamError) throw unavailableError(SERVICE, err);
       throw err;
     }
     if (res.status === 409) {
@@ -49,10 +53,14 @@ export class VoterClient {
     }
   }
 
-  /** Compensación de la saga. Devuelve false si no se pudo desmarcar. */
+  /**
+   * Compensación de la saga. Devuelve false si no se pudo desmarcar.
+   * No pasa por el circuito: si el circuito la bloqueara, el votante quedaría marcado
+   * sin voto y no podría volver a votar.
+   */
   async unmarkVoted(voterId: number, electionId: number): Promise<boolean> {
     try {
-      const res = await this.call("/voters/unmark-voted", voterId, electionId);
+      const res = await this.call("/voters/unmark-voted", voterId, electionId, false);
       return res.status === 200 || res.status === 204;
     } catch {
       return false;

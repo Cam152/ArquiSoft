@@ -2,7 +2,8 @@
 
 import type { Config } from "../config.ts";
 import { HttpError } from "../http.ts";
-import { callUpstream, jsonOf, UpstreamError } from "./upstream.ts";
+import type { Breakers } from "../resilience/breaker.ts";
+import { callUpstream, jsonOf, unavailableError, UpstreamError } from "./upstream.ts";
 
 const SERVICE = "Results Service";
 
@@ -38,9 +39,11 @@ export function parseCounts(data: unknown): Counts {
 
 export class ResultsClient {
   private readonly cfg: Config;
+  private readonly breakers: Breakers | undefined;
 
-  constructor(cfg: Config) {
+  constructor(cfg: Config, breakers?: Breakers) {
     this.cfg = cfg;
+    this.breakers = breakers;
   }
 
   async counts(electionId: number): Promise<Counts> {
@@ -50,9 +53,11 @@ export class ResultsClient {
         service: SERVICE,
         url: `${this.cfg.resultsUrl}/results/${electionId}`,
         timeoutMs: this.cfg.upstreamTimeoutMs,
+        breaker: this.breakers?.for(SERVICE),
+        retry: this.breakers?.retry,
       });
     } catch (err) {
-      if (err instanceof UpstreamError) throw unavailable();
+      if (err instanceof UpstreamError) throw unavailableError(SERVICE, err);
       throw err;
     }
     // Una elección sin votos todavía puede no existir en Redis.

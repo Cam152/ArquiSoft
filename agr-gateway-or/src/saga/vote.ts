@@ -11,6 +11,10 @@
 // si sigue sin respuesta y no se sabe si el voto se guardó, NO se compensa,
 // porque desmarcar permitiría votar dos veces.
 //
+// CF4: si el circuito de un servicio está abierto, el paso falla de inmediato con
+// 503. Si es el del paso 4, el voto seguro no salió del gateway: se compensa.
+// La compensación nunca pasa por el circuito (VoterClient.unmarkVoted).
+//
 // Anonimato: este módulo nunca registra en logs el cuerpo de la petición, el
 // token ni el candidato.
 
@@ -19,7 +23,7 @@ import type { AuthClient } from "../clients/auth.ts";
 import type { ElectionClient } from "../clients/election.ts";
 import type { VoterClient } from "../clients/voter.ts";
 import type { VoteClient, VoteToStore } from "../clients/vote.ts";
-import { UpstreamError } from "../clients/upstream.ts";
+import { CircuitOpenError, UpstreamError } from "../clients/upstream.ts";
 import type { UpstreamResponse } from "../clients/upstream.ts";
 import { HttpError, isPositiveInt, parseJson } from "../http.ts";
 
@@ -91,7 +95,7 @@ export async function castVote(deps: SagaDeps, authorization: string | undefined
   const key = randomUUID();
 
   let attempt = await attemptStore(deps.votes, vote, key);
-  if (!attempt.ok && "failure" in attempt) {
+  if (!attempt.ok && "failure" in attempt && !(attempt.failure instanceof CircuitOpenError)) {
     // Sin respuesta: un reintento con la misma llave no puede duplicar el voto.
     attempt = await attemptStore(deps.votes, vote, key);
   }
@@ -101,6 +105,15 @@ export async function castVote(deps: SagaDeps, authorization: string | undefined
     // El servicio respondió que no guardó el voto: compensar.
     await compensate(deps, voterId, request.electionId);
     throw new HttpError(500, "No se pudo guardar tu voto y no quedó registrado. Puedes intentarlo de nuevo.");
+  }
+
+  if (attempt.failure instanceof CircuitOpenError) {
+    await compensate(deps, voterId, request.electionId);
+    throw new HttpError(
+      503,
+      "El sistema de votación no está disponible en este momento. Tu voto no quedó registrado; intenta de nuevo en unos segundos.",
+      { "Retry-After": String(attempt.failure.retryAfterSeconds) },
+    );
   }
 
   if (attempt.failure.kind === "refused") {

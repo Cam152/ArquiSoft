@@ -1,0 +1,58 @@
+AGORA · Prototipo 4 · CF4 · Circuit Breaker + Retry (agr-gateway-or)
+Fecha: 2026-12-10 09:34:19 -0500 · Entrada: GET https://localhost/api/elections
+==============================================================================
+
+1. Sistema normal
+1   agr-election-lo responde                       200     177 ms  Retry-After: -   OK
+    servicio          estado     fallos  reabre en  aperturas  rechazadas
+    Auth Service      closed     0       -          0          0
+    Voter Service     closed     0       -          0          0
+    Election Service  closed     0       -          0          0
+    Vote Service      closed     0       -          0          0
+    Results Service   closed     0       -          0          0
+    Audit Service     closed     0       -          0          0
+
+2. agr-election-lo congelado (docker compose pause): el circuito sigue cerrado
+2   Petición 1 de 5: espera el tiempo máximo     502    5145 ms  Retry-After: -   OK
+3   Petición 2 de 5: espera el tiempo máximo     502    5004 ms  Retry-After: -   OK
+4   Petición 3 de 5: espera el tiempo máximo     502    4990 ms  Retry-After: -   OK
+5   Petición 4 de 5: espera el tiempo máximo     502    5037 ms  Retry-After: -   OK
+6   Petición 5 de 5: espera el tiempo máximo     502    5068 ms  Retry-After: -   OK
+
+3. Circuito abierto: el gateway responde sin llamar al servicio
+7   Petición con el circuito abierto              503      25 ms  Retry-After: 10  OK
+8   Petición con el circuito abierto              503      51 ms  Retry-After: 10  OK
+9   Petición con el circuito abierto              503      25 ms  Retry-After: 10  OK
+    servicio          estado     fallos  reabre en  aperturas  rechazadas
+    Auth Service      closed     0       -          0          0
+    Voter Service     closed     0       -          0          0
+    Election Service  open       5       9 s        1          3
+    Vote Service      closed     0       -          0          0
+    Results Service   closed     0       -          0          0
+    Audit Service     closed     0       -          0          0
+
+4. Pasan 11 s: sale una llamada de prueba y el servicio sigue congelado
+10  Llamada de prueba (semiabierto), falla         502    5011 ms  Retry-After: -   OK
+11  El circuito vuelve a abrirse                   503      23 ms  Retry-After: 10  OK
+
+5. agr-election-lo vuelve (docker compose unpause)
+    Esperando 11 s a que el circuito permita la llamada de prueba...
+12  Llamada de prueba (semiabierto), sale bien     200      33 ms  Retry-After: -   OK
+13  Circuito cerrado, sistema normal               200      54 ms  Retry-After: -   OK
+    servicio          estado     fallos  reabre en  aperturas  rechazadas
+    Auth Service      closed     0       -          0          0
+    Voter Service     closed     0       -          0          0
+    Election Service  closed     0       -          2          4
+    Vote Service      closed     0       -          0          0
+    Results Service   closed     0       -          0          0
+    Audit Service     closed     0       -          0          0
+
+6. Transiciones registradas por el gateway
+    {"circuit":"Election Service","from":"closed","to":"open","reason":"5 fallos seguidos (último: timeout)"}
+    {"circuit":"Election Service","from":"open","to":"half_open","reason":"pasó el tiempo de espera: llamada de prueba"}
+    {"circuit":"Election Service","from":"half_open","to":"open","reason":"la llamada de prueba falló (timeout)"}
+    {"circuit":"Election Service","from":"open","to":"half_open","reason":"pasó el tiempo de espera: llamada de prueba"}
+    {"circuit":"Election Service","from":"half_open","to":"closed","reason":"la llamada de prueba salió bien"}
+
+==============================================================================
+Resultado: 13/13 comprobaciones OK

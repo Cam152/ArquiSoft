@@ -358,6 +358,11 @@ services:
       ADMIN_API_KEY: ${ADMIN_API_KEY:-dev-admin-key}
       SERVICE_API_KEY: ${SERVICE_API_KEY:-dev-service-key}
       CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost}
+      # CF4 (P4): circuito por servicio y reintentos de las lecturas.
+      CB_FAILURE_THRESHOLD: ${CB_FAILURE_THRESHOLD:-5}
+      CB_RESET_TIMEOUT_MS: ${CB_RESET_TIMEOUT_MS:-10000}
+      RETRY_MAX: ${RETRY_MAX:-2}
+      RETRY_BASE_MS: ${RETRY_BASE_MS:-100}
     depends_on:
       agr-election-lo:
         condition: service_healthy
