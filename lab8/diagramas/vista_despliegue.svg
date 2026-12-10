@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1110" viewBox="0 0 1600 1110" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2a52"/></marker>
+    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3f9b5c"/></marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fb5"/></marker>
+    <g id="icon">
+      <rect x="0" y="0" width="16" height="20" rx="2" fill="none" stroke-width="1.6"/>
+      <rect x="-5" y="4" width="9" height="4" rx="1" stroke-width="1.6"/>
+      <rect x="-5" y="12" width="9" height="4" rx="1" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <rect width="1600" height="1110" fill="#ffffff"/>
+  <text x="120" y="40" font-size="15" font-weight="700" fill="#000000" text-anchor="middle">Actor externo</text>
+  <text x="752" y="40" font-size="15" font-weight="700" fill="#000000" text-anchor="middle">Elementos de entorno</text>
+  <text x="1435" y="40" font-size="15" font-weight="700" fill="#000000" text-anchor="middle">Elementos de software</text>
+  <rect x="250" y="58" width="1005" height="852" rx="12" fill="#fafbfd" stroke="#1f2a52" stroke-width="1.6" stroke-dasharray="9 6"/>
+  <text x="268" y="82" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">«clúster» Kubernetes k3s v1.37.3+k3s1 · 2 nodos físicos · red de pods 10.42.0.0/16 · servicios 10.43.0.0/16</text>
+  <rect x="278" y="113" width="970" height="362" rx="10" fill="#e9ebf0" stroke="none" stroke-width="0"/>
+  <rect x="270" y="105" width="970" height="362" rx="10" fill="#f4f5f8" stroke="#3a3f55" stroke-width="2"/>
+  <text x="292" y="133" font-size="15" font-weight="700" fill="#000000" text-anchor="start">«nodo» PC1 · esteban · control-plane + worker</text>
+  <text x="720" y="133" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Tailscale 100.88.208.40 · Ubuntu sobre WSL 2</text>
+  <rect x="290" y="146" width="930" height="304" rx="6" fill="none" stroke="#9aa0b3" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="306" y="168" font-size="13" font-weight="700" fill="#000000" text-anchor="start">«entorno de ejecución» k3s server · containerd</text>
+  <rect x="306" y="182" width="300" height="62" rx="5" fill="#ffffff" stroke="#9aa0b3" stroke-width="1.5"/>
+  <text x="320" y="204" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">kube-apiserver · scheduler</text>
+  <text x="320" y="222" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">controller-manager → ReplicaSet controller</text>
+  <text x="320" y="238" font-size="11" font-weight="400" fill="#000000" text-anchor="start" font-style="italic">patrón: Replicación (reconcilia 4 réplicas)</text>
+  <rect x="306" y="258" width="300" height="62" rx="5" fill="#ffffff" stroke="#9aa0b3" stroke-width="1.5"/>
+  <text x="320" y="280" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">CoreDNS (kube-dns)</text>
+  <text x="320" y="298" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">10.43.0.10:53 · *.svc.cluster.local</text>
+  <text x="320" y="314" font-size="11" font-weight="400" fill="#000000" text-anchor="start" font-style="italic">patrón: Service Discovery</text>
+  <rect x="306" y="334" width="300" height="62" rx="5" fill="#ffffff" stroke="#9aa0b3" stroke-width="1.5"/>
+  <text x="320" y="356" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">kube-proxy (reglas iptables)</text>
+  <text x="320" y="374" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">NodePort 30080 → endpoints del Service</text>
+  <text x="320" y="390" font-size="11" font-weight="400" fill="#000000" text-anchor="start" font-style="italic">patrón: Internal Load Balancing</text>
+  <rect x="680" y="190" width="432" height="100" rx="5" fill="#ffffff" stroke="#2b2f3a" stroke-width="2"/>
+  <rect x="680" y="190" width="6" height="100" fill="#3f9b5c"/>
+  <text x="700" y="214" font-size="11" font-weight="400" fill="#000000" text-anchor="start">«pod»</text>
+  <text x="744" y="215" font-size="14" font-weight="700" fill="#000000" text-anchor="start">component-deployment-64b8b98967-wjkpr</text>
+  <text x="700" y="240" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">IP 10.42.0.10 · eprietol/reliability-component:latest</text>
+  <text x="700" y="260" font-size="12" font-weight="400" fill="#000000" text-anchor="start">FastAPI + uvicorn · GET / → {message, host}</text>
+  <text x="700" y="279" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">Running · 0 reinicios · label app=reliability-component</text>
+  <rect x="1030" y="264" width="72" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9" stroke-width="1"/>
+  <text x="1066.0" y="280" font-size="11.5" font-weight="700" fill="#000000" text-anchor="middle">tcp 8000</text>
+  <rect x="680" y="310" width="432" height="100" rx="5" fill="#ffffff" stroke="#2b2f3a" stroke-width="2"/>
+  <rect x="680" y="310" width="6" height="100" fill="#3f9b5c"/>
+  <text x="700" y="334" font-size="11" font-weight="400" fill="#000000" text-anchor="start">«pod»</text>
+  <text x="744" y="335" font-size="14" font-weight="700" fill="#000000" text-anchor="start">component-deployment-64b8b98967-wp794</text>
+  <text x="700" y="360" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">IP 10.42.0.13 · eprietol/reliability-component:latest</text>
+  <text x="700" y="380" font-size="12" font-weight="400" fill="#000000" text-anchor="start">FastAPI + uvicorn · GET / → {message, host}</text>
+  <text x="700" y="399" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">Running · 0 reinicios · label app=reliability-component</text>
+  <rect x="1030" y="384" width="72" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9" stroke-width="1"/>
+  <text x="1066.0" y="400" font-size="11.5" font-weight="700" fill="#000000" text-anchor="middle">tcp 8000</text>
+  <line x1="606" y1="365" x2="676" y2="245" stroke="#1f2a52" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="606" y1="365" x2="676" y2="360" stroke="#1f2a52" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="240" y="354" width="64" height="22" rx="4" fill="#e0a020" stroke="none" stroke-width="0"/>
+  <text x="272" y="370" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">:30080</text>
+  <line x1="300" y1="467" x2="300" y2="555" stroke="#2f6fb5" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="300" cy="475" r="6" fill="#fff" stroke="#2f6fb5" stroke-width="3"/>
+  <circle cx="300" cy="547" r="6" fill="#fff" stroke="#2f6fb5" stroke-width="3"/>
+  <text x="316" y="500" font-size="12.5" font-weight="700" fill="#000000" text-anchor="start">Tailscale (VPN WireGuard, red 100.x.x.x)</text>
+  <text x="316" y="518" font-size="12" font-weight="400" fill="#000000" text-anchor="start">agente → API :6443 · tráfico entre pods (flannel)</text>
+  <rect x="278" y="563" width="970" height="335" rx="10" fill="#e9ebf0" stroke="none" stroke-width="0"/>
+  <rect x="270" y="555" width="970" height="335" rx="10" fill="#f4f5f8" stroke="#3a3f55" stroke-width="2"/>
+  <text x="292" y="583" font-size="15" font-weight="700" fill="#000000" text-anchor="start">«nodo» PC2 · capitan · worker</text>
+  <text x="720" y="583" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Tailscale 100.106.98.44</text>
+  <rect x="290" y="596" width="930" height="280" rx="6" fill="none" stroke="#9aa0b3" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="306" y="618" font-size="13" font-weight="700" fill="#000000" text-anchor="start">«entorno de ejecución» k3s agent · containerd</text>
+  <rect x="306" y="640" width="300" height="62" rx="5" fill="#ffffff" stroke="#9aa0b3" stroke-width="1.5"/>
+  <text x="320" y="662" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">kube-proxy (reglas iptables)</text>
+  <text x="320" y="680" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">NodePort 30080 → endpoints del Service</text>
+  <text x="320" y="696" font-size="11" font-weight="400" fill="#000000" text-anchor="start" font-style="italic">patrón: Internal Load Balancing</text>
+  <rect x="306" y="720" width="300" height="62" rx="5" fill="#ffffff" stroke="#9aa0b3" stroke-width="1.5"/>
+  <text x="320" y="742" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">kubelet (agente k3s)</text>
+  <text x="320" y="760" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">reporta el estado del nodo al API server</text>
+  <text x="320" y="776" font-size="11" font-weight="400" fill="#000000" text-anchor="start" font-style="italic">Ready / NotReady → Hot Spare</text>
+  <rect x="680" y="640" width="432" height="100" rx="5" fill="#ffffff" stroke="#2b2f3a" stroke-width="2"/>
+  <rect x="680" y="640" width="6" height="100" fill="#3f9b5c"/>
+  <text x="700" y="664" font-size="11" font-weight="400" fill="#000000" text-anchor="start">«pod»</text>
+  <text x="744" y="665" font-size="14" font-weight="700" fill="#000000" text-anchor="start">component-deployment-64b8b98967-mmhz5</text>
+  <text x="700" y="690" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">IP 10.42.1.3 · eprietol/reliability-component:latest</text>
+  <text x="700" y="710" font-size="12" font-weight="400" fill="#000000" text-anchor="start">FastAPI + uvicorn · GET / → {message, host}</text>
+  <text x="700" y="729" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">Running · 0 reinicios · label app=reliability-component</text>
+  <rect x="1030" y="714" width="72" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9" stroke-width="1"/>
+  <text x="1066.0" y="730" font-size="11.5" font-weight="700" fill="#000000" text-anchor="middle">tcp 8000</text>
+  <rect x="680" y="760" width="432" height="100" rx="5" fill="#ffffff" stroke="#2b2f3a" stroke-width="2"/>
+  <rect x="680" y="760" width="6" height="100" fill="#3f9b5c"/>
+  <text x="700" y="784" font-size="11" font-weight="400" fill="#000000" text-anchor="start">«pod»</text>
+  <text x="744" y="785" font-size="14" font-weight="700" fill="#000000" text-anchor="start">component-deployment-64b8b98967-mt64p</text>
+  <text x="700" y="810" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">IP 10.42.1.4 · eprietol/reliability-component:latest</text>
+  <text x="700" y="830" font-size="12" font-weight="400" fill="#000000" text-anchor="start">FastAPI + uvicorn · GET / → {message, host}</text>
+  <text x="700" y="849" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">Running · 0 reinicios · label app=reliability-component</text>
+  <rect x="1030" y="834" width="72" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9" stroke-width="1"/>
+  <text x="1066.0" y="850" font-size="11.5" font-weight="700" fill="#000000" text-anchor="middle">tcp 8000</text>
+  <line x1="606" y1="671" x2="676" y2="690" stroke="#1f2a52" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="606" y1="671" x2="676" y2="805" stroke="#1f2a52" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="240" y="660" width="64" height="22" rx="4" fill="#e0a020" stroke="none" stroke-width="0"/>
+  <text x="272" y="676" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">:30080</text>
+  <path d="M1120,190 h14 v670 h-14" fill="none" stroke="#3f9b5c" stroke-width="1.8"/>
+  <text x="812" y="498" font-size="12.5" font-weight="700" fill="#000000" text-anchor="start">Replicación + Hot Spare: replicas: 4, todas activas</text>
+  <text x="812" y="516" font-size="12.5" font-weight="700" fill="#000000" text-anchor="start">anti-afinidad por hostname → 2 pods por nodo</text>
+  <rect x="20" y="400" width="200" height="74" rx="37" fill="#1f2a52" stroke="none" stroke-width="0"/>
+  <text x="120" y="432" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Cliente HTTP</text>
+  <text x="120" y="454" font-size="12" font-weight="400" fill="#ffffff" text-anchor="middle">curl desde cada nodo</text>
+  <text x="22" y="330" font-size="11.5" font-weight="700" fill="#000000" text-anchor="start">http://100.88.208.40:30080</text>
+  <text x="22" y="705" font-size="11.5" font-weight="700" fill="#000000" text-anchor="start">http://100.106.98.44:30080</text>
+  <path d="M120,400 C120,365 180,365 236,365" fill="none" stroke="#1f2a52" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M120,474 C120,671 180,671 236,671" fill="none" stroke="#1f2a52" stroke-width="2.2" marker-end="url(#arr)"/>
+  <rect x="1300" y="217" width="270" height="46" rx="4" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.8"/>
+  <g transform="translate(1318,230)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+  <text x="1450" y="237" font-size="14" font-weight="700" fill="#000000" text-anchor="middle">réplica 1</text>
+  <text x="1450" y="255" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">reliability-component</text>
+  <line x1="1298" y1="240" x2="1116" y2="240" stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+  <rect x="1300" y="337" width="270" height="46" rx="4" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.8"/>
+  <g transform="translate(1318,350)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+  <text x="1450" y="357" font-size="14" font-weight="700" fill="#000000" text-anchor="middle">réplica 2</text>
+  <text x="1450" y="375" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">reliability-component</text>
+  <line x1="1298" y1="360" x2="1116" y2="360" stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+  <rect x="1300" y="667" width="270" height="46" rx="4" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.8"/>
+  <g transform="translate(1318,680)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+  <text x="1450" y="687" font-size="14" font-weight="700" fill="#000000" text-anchor="middle">réplica 3</text>
+  <text x="1450" y="705" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">reliability-component</text>
+  <line x1="1298" y1="690" x2="1116" y2="690" stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+  <rect x="1300" y="787" width="270" height="46" rx="4" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.8"/>
+  <g transform="translate(1318,800)" stroke="#3f9b5c" fill="#e3f1e6"><use href="#icon"/></g>
+  <text x="1450" y="807" font-size="14" font-weight="700" fill="#000000" text-anchor="middle">réplica 4</text>
+  <text x="1450" y="825" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">reliability-component</text>
+  <line x1="1298" y1="810" x2="1116" y2="810" stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+  <rect x="1300" y="512" width="270" height="56" rx="4" fill="#fbe3e1" stroke="#c0392b" stroke-width="1.8"/>
+  <g transform="translate(1318,530)" stroke="#c0392b" fill="#fbe3e1"><use href="#icon"/></g>
+  <text x="1450" y="535" font-size="13.5" font-weight="700" fill="#000000" text-anchor="middle">component-service</text>
+  <text x="1450" y="554" font-size="11.5" font-weight="400" fill="#000000" text-anchor="middle">ClusterIP 10.43.34.10 · NodePort</text>
+  <path d="M1298,540 H640 V425 H560 V400" fill="none" stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+  <path d="M640,540 V628 H560 V636" fill="none" stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+  <rect x="20" y="930" width="1560" height="165" rx="8" fill="#ffffff" stroke="#d6d9e0" stroke-width="1"/>
+  <text x="40" y="956" font-size="13" font-weight="700" fill="#000000" text-anchor="start">Convenciones</text>
+  <rect x="40" y="970" width="28" height="18" rx="3" fill="#f4f5f8" stroke="#3a3f55" stroke-width="1.6"/>
+  <text x="76" y="984" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Nodo físico</text>
+  <rect x="190" y="970" width="28" height="18" rx="3" fill="none" stroke="#9aa0b3" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="226" y="984" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Entorno de ejecución (k3s)</text>
+  <rect x="430" y="970" width="28" height="18" rx="3" fill="none" stroke="#1f2a52" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="466" y="984" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Clúster</text>
+  <rect x="560" y="970" width="28" height="18" rx="3" fill="#ffffff" stroke="#2b2f3a" stroke-width="1.6"/>
+  <rect x="560" y="970" width="5" height="18" fill="#3f9b5c"/>
+  <text x="596" y="984" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Pod (contenedor de la réplica)</text>
+  <rect x="830" y="970" width="28" height="18" rx="3" fill="#ffffff" stroke="#9aa0b3" stroke-width="1.4"/>
+  <text x="866" y="984" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Componente de sistema de Kubernetes</text>
+  <rect x="1140" y="968" width="58" height="22" rx="4" fill="#eceef3" stroke="#b9bdc9" stroke-width="1"/>
+  <text x="1169.0" y="984" font-size="11.5" font-weight="700" fill="#000000" text-anchor="middle">tcp N</text>
+  <text x="1206" y="984" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Puerto interno del pod</text>
+  <rect x="40" y="1002" width="64" height="22" rx="4" fill="#e0a020" stroke="none" stroke-width="0"/>
+  <text x="72" y="1018" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">:N</text>
+  <text x="112" y="1018" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Puerto publicado en el nodo (NodePort)</text>
+  <line x1="420" y1="1013" x2="460" y2="1013" stroke="#2f6fb5" stroke-width="4"/>
+  <circle cx="440" cy="1013" r="6" fill="#fff" stroke="#2f6fb5" stroke-width="3"/>
+  <text x="470" y="1018" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Red VPN Tailscale entre nodos</text>
+  <rect x="720" y="1004" width="28" height="18" rx="3" fill="#e3f1e6" stroke="#3f9b5c" stroke-width="1.6"/>
+  <text x="756" y="1018" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Lógica (réplica)</text>
+  <rect x="890" y="1004" width="28" height="18" rx="3" fill="#fbe3e1" stroke="#c0392b" stroke-width="1.6"/>
+  <text x="926" y="1018" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Entrada (Service)</text>
+  <line x1="1070" y1="1013" x2="1114" y2="1013" stroke="#3f9b5c" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+  <text x="1124" y="1018" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">deployed_in (asignación)</text>
+  <line x1="40" y1="1047" x2="84" y2="1047" stroke="#1f2a52" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="94" y="1052" font-size="12.5" font-weight="400" fill="#000000" text-anchor="start">Petición HTTP (acceso externo y reparto de kube-proxy)</text>
+  <text x="40" y="1080" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">Fuente: reliability-component/component-deployment.yaml y component-service.yaml; distribución de pods tomada de la evidencia E02 (kubectl get pods -o wide, 09/12/2026).</text>
+</svg>

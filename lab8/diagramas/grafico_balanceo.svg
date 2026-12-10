@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400" viewBox="0 0 1000 400" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2a52"/></marker>
+    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3f9b5c"/></marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f6fb5"/></marker>
+    <g id="icon">
+      <rect x="0" y="0" width="16" height="20" rx="2" fill="none" stroke-width="1.6"/>
+      <rect x="-5" y="4" width="9" height="4" rx="1" stroke-width="1.6"/>
+      <rect x="-5" y="12" width="9" height="4" rx="1" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <rect width="1000" height="400" fill="#ffffff"/>
+
+  <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="8" height="8" fill="#eceef3"/><line x1="0" y1="0" x2="0" y2="8" stroke="#9aa0b3" stroke-width="3"/>
+  </pattern></defs>  <text x="30" y="38" font-size="19" font-weight="700" fill="#000000" text-anchor="start">Respuestas por pod al llamar al NodePort 30080 (E03 y E04)</text>
+  <text x="30" y="62" font-size="13.5" font-weight="400" fill="#000000" text-anchor="start">Cada barra cuenta las peticiones que respondió ese pod; «sin respuesta» = se agotó --max-time.</text>
+  <text x="30" y="100" font-size="15" font-weight="700" fill="#000000" text-anchor="start">Desde esteban · 10 peticiones (E03)</text>
+  <line x1="190" y1="118" x2="190" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="190" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">0</text>
+  <line x1="236" y1="118" x2="236" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="236" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">1</text>
+  <line x1="282" y1="118" x2="282" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="282" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">2</text>
+  <line x1="328" y1="118" x2="328" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="328" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">3</text>
+  <line x1="374" y1="118" x2="374" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="374" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">4</text>
+  <line x1="420" y1="118" x2="420" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="420" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">5</text>
+  <line x1="190" y1="118" x2="190" y2="318" stroke="#555" stroke-width="1.2"/>
+  <text x="30" y="138" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">…-wp794</text>
+  <text x="30" y="153" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">pod en esteban</text>
+  <path d="M190,126 H416 Q420,126 420,130 V148 Q420,152 416,152 H190 Z" fill="#3f9b5c"/>
+  <text x="428" y="144" font-size="14" font-weight="700" fill="#000000" text-anchor="start">5</text>
+  <text x="30" y="178" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">…-wjkpr</text>
+  <text x="30" y="193" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">pod en esteban</text>
+  <path d="M190,166 H324 Q328,166 328,170 V188 Q328,192 324,192 H190 Z" fill="#3f9b5c"/>
+  <text x="336" y="184" font-size="14" font-weight="700" fill="#000000" text-anchor="start">3</text>
+  <text x="30" y="218" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">…-mmhz5</text>
+  <text x="30" y="233" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">pod en capitan</text>
+  <text x="198" y="224" font-size="14" font-weight="700" fill="#000000" text-anchor="start">0</text>
+  <text x="30" y="258" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">…-mt64p</text>
+  <text x="30" y="273" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">pod en capitan</text>
+  <text x="198" y="264" font-size="14" font-weight="700" fill="#000000" text-anchor="start">0</text>
+  <text x="30" y="298" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">sin respuesta</text>
+  <path d="M190,286 H278 Q282,286 282,290 V308 Q282,312 278,312 H190 Z" fill="url(#hatch)"/>
+  <text x="290" y="304" font-size="14" font-weight="700" fill="#000000" text-anchor="start">2</text>
+  <text x="520" y="100" font-size="15" font-weight="700" fill="#000000" text-anchor="start">Desde capitan · 6 peticiones (E04)</text>
+  <line x1="680" y1="118" x2="680" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="680" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">0</text>
+  <line x1="726" y1="118" x2="726" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="726" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">1</text>
+  <line x1="772" y1="118" x2="772" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="772" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">2</text>
+  <line x1="818" y1="118" x2="818" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="818" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">3</text>
+  <line x1="864" y1="118" x2="864" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="864" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">4</text>
+  <line x1="910" y1="118" x2="910" y2="318" stroke="#eceef3" stroke-width="1"/>
+  <text x="910" y="336" font-size="12" font-weight="400" fill="#000000" text-anchor="middle">5</text>
+  <line x1="680" y1="118" x2="680" y2="318" stroke="#555" stroke-width="1.2"/>
+  <text x="520" y="138" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">…-wp794</text>
+  <text x="520" y="153" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">pod en esteban</text>
+  <text x="688" y="144" font-size="14" font-weight="700" fill="#000000" text-anchor="start">0</text>
+  <text x="520" y="178" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">…-wjkpr</text>
+  <text x="520" y="193" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">pod en esteban</text>
+  <text x="688" y="184" font-size="14" font-weight="700" fill="#000000" text-anchor="start">0</text>
+  <text x="520" y="218" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">…-mmhz5</text>
+  <text x="520" y="233" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">pod en capitan</text>
+  <text x="688" y="224" font-size="14" font-weight="700" fill="#000000" text-anchor="start">0</text>
+  <text x="520" y="258" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">…-mt64p</text>
+  <text x="520" y="273" font-size="11.5" font-weight="400" fill="#000000" text-anchor="start">pod en capitan</text>
+  <path d="M680,246 H906 Q910,246 910,250 V268 Q910,272 906,272 H680 Z" fill="#2f6fb5"/>
+  <text x="918" y="264" font-size="14" font-weight="700" fill="#000000" text-anchor="start">5</text>
+  <text x="520" y="298" font-size="13.5" font-weight="700" fill="#000000" text-anchor="start">sin respuesta</text>
+  <path d="M680,286 H722 Q726,286 726,290 V308 Q726,312 722,312 H680 Z" fill="url(#hatch)"/>
+  <text x="734" y="304" font-size="14" font-weight="700" fill="#000000" text-anchor="start">1</text>
+  <rect x="30" y="365" width="16" height="16" rx="3" fill="#3f9b5c" stroke="none" stroke-width="0"/>
+  <text x="54" y="378" font-size="13" font-weight="400" fill="#000000" text-anchor="start">pod en esteban</text>
+  <rect x="190" y="365" width="16" height="16" rx="3" fill="#2f6fb5" stroke="none" stroke-width="0"/>
+  <text x="214" y="378" font-size="13" font-weight="400" fill="#000000" text-anchor="start">pod en capitan</text>
+  <rect x="350" y="365" width="16" height="16" rx="3" fill="url(#hatch)" stroke="none" stroke-width="0"/>
+  <text x="374" y="378" font-size="13" font-weight="400" fill="#000000" text-anchor="start">sin respuesta</text>
+  <text x="520" y="378" font-size="13" font-weight="400" fill="#000000" text-anchor="start" font-style="italic">Ninguna petición la atendió un pod del otro nodo (ver §4.3).</text>
+</svg>
