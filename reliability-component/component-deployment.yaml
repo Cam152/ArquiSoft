@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: component-deployment
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: reliability-component
+  template:
+    metadata:
+      labels:
+        app: reliability-component
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values: ["reliability-component"]
+              topologyKey: "kubernetes.io/hostname"
+      containers:
+      - name: component
+        image: eprietol/reliability-component:latest
+        ports:
+        - containerPort: 8000
