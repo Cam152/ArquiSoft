@@ -2,7 +2,7 @@
   "name": "agr-gateway-or",
   "version": "0.1.0",
   "private": true,
-  "description": "API Gateway y orquestador de AGORA (Prototipo 2)",
+  "description": "API Gateway y orquestador de AGORA",
   "type": "module",
   "engines": {
     "node": ">=22.18"

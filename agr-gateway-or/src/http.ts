@@ -5,10 +5,13 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 export class HttpError extends Error {
   readonly status: number;
+  /** Encabezados extra de la respuesta de error (por ejemplo, Retry-After). */
+  readonly headers: Record<string, string>;
 
-  constructor(status: number, detail: string) {
+  constructor(status: number, detail: string, headers: Record<string, string> = {}) {
     super(detail);
     this.status = status;
+    this.headers = headers;
   }
 }
 

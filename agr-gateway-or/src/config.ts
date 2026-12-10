@@ -16,6 +16,14 @@ export interface Config {
   upstreamTimeoutMs: number;
   /** Tamaño máximo del cuerpo de una petición, en bytes. */
   maxBodyBytes: number;
+  /** CF4: fallos seguidos que abren el circuito de un servicio. Sin valor, no hay circuitos. */
+  breakerFailureThreshold?: number;
+  /** CF4: tiempo que el circuito queda abierto antes de la llamada de prueba, en milisegundos. */
+  breakerResetMs?: number;
+  /** CF4: reintentos de las lecturas (GET). 0 o sin valor: sin reintentos. */
+  retryMax?: number;
+  /** CF4: espera antes del primer reintento, en milisegundos; se duplica en cada uno. */
+  retryBaseMs?: number;
 }
 
 function env(name: string, fallback: string): string {
@@ -44,5 +52,9 @@ export function loadConfig(): Config {
       .filter(Boolean),
     upstreamTimeoutMs: Number(env("UPSTREAM_TIMEOUT_MS", "5000")),
     maxBodyBytes: Number(env("MAX_BODY_BYTES", String(1024 * 1024))),
+    breakerFailureThreshold: Number(env("CB_FAILURE_THRESHOLD", "5")),
+    breakerResetMs: Number(env("CB_RESET_TIMEOUT_MS", "10000")),
+    retryMax: Number(env("RETRY_MAX", "2")),
+    retryBaseMs: Number(env("RETRY_BASE_MS", "100")),
   };
 }

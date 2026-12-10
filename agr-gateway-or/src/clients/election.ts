@@ -3,7 +3,8 @@
 
 import type { Config } from "../config.ts";
 import { HttpError } from "../http.ts";
-import { callUpstream, jsonOf, UpstreamError } from "./upstream.ts";
+import type { Breakers } from "../resilience/breaker.ts";
+import { callUpstream, jsonOf, unavailableError, UpstreamError } from "./upstream.ts";
 
 const SERVICE = "Election Service";
 
@@ -26,9 +27,11 @@ function unavailable(): HttpError {
 
 export class ElectionClient {
   private readonly cfg: Config;
+  private readonly breakers: Breakers | undefined;
 
-  constructor(cfg: Config) {
+  constructor(cfg: Config, breakers?: Breakers) {
     this.cfg = cfg;
+    this.breakers = breakers;
   }
 
   async get(electionId: number): Promise<Election> {
@@ -38,9 +41,11 @@ export class ElectionClient {
         service: SERVICE,
         url: `${this.cfg.electionUrl}/elections/${electionId}`,
         timeoutMs: this.cfg.upstreamTimeoutMs,
+        breaker: this.breakers?.for(SERVICE),
+        retry: this.breakers?.retry,
       });
     } catch (err) {
-      if (err instanceof UpstreamError) throw unavailable();
+      if (err instanceof UpstreamError) throw unavailableError(SERVICE, err);
       throw err;
     }
 

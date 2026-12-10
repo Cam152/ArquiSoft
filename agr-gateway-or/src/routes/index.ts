@@ -10,6 +10,7 @@ import { VoterClient } from "../clients/voter.ts";
 import { composeResults } from "../compose/results.ts";
 import { HttpError, parseJson, readBody, sendJson } from "../http.ts";
 import { requireAdmin } from "../middleware/admin.ts";
+import { Breakers } from "../resilience/breaker.ts";
 import { castVote } from "../saga/vote.ts";
 import { proxyResultsStream } from "../sse/proxy.ts";
 import { forward } from "./forward.ts";
@@ -33,12 +34,32 @@ function toId(raw: string): number {
   return id;
 }
 
+/**
+ * CF4: un circuito por servicio y la política de reintentos, a partir de la
+ * configuración. Sin umbral configurado, el gateway funciona como en el Prototipo 3.
+ */
+export function buildBreakers(cfg: Config, log: (message: string) => void): Breakers {
+  const threshold = cfg.breakerFailureThreshold ?? 0;
+  const breaker = threshold > 0 ? { failureThreshold: threshold, resetTimeoutMs: cfg.breakerResetMs ?? 10_000 } : undefined;
+  const retries = cfg.retryMax ?? 0;
+  const retry = retries > 0 ? { maxRetries: retries, baseDelayMs: cfg.retryBaseMs ?? 100 } : undefined;
+  const breakers = new Breakers(breaker, retry, (service, from, to, reason) => {
+    log(JSON.stringify({ circuit: service, from, to, reason }));
+  });
+  // Se crean desde el inicio para que /admin/circuits muestre todos los servicios.
+  for (const service of SERVICES) breakers.for(service);
+  return breakers;
+}
+
+const SERVICES = ["Auth Service", "Voter Service", "Election Service", "Vote Service", "Results Service", "Audit Service"];
+
 export function buildRoutes(cfg: Config, log: (message: string) => void): Route[] {
-  const auth = new AuthClient(cfg);
-  const elections = new ElectionClient(cfg);
-  const voters = new VoterClient(cfg);
-  const votes = new VoteClient(cfg);
-  const results = new ResultsClient(cfg);
+  const breakers = buildBreakers(cfg, log);
+  const auth = new AuthClient(cfg, breakers);
+  const elections = new ElectionClient(cfg, breakers);
+  const voters = new VoterClient(cfg, breakers);
+  const votes = new VoteClient(cfg, breakers);
+  const results = new ResultsClient(cfg, breakers);
   const timeoutMs = cfg.upstreamTimeoutMs;
 
   const toElections = async (ctx: RouteContext, path: string, admin: boolean): Promise<void> => {
@@ -56,6 +77,8 @@ export function buildRoutes(cfg: Config, log: (message: string) => void): Route[
       headers,
       body,
       timeoutMs,
+      breaker: breakers.for("Election Service"),
+      retry: breakers.retry,
     });
   };
 
@@ -186,6 +209,8 @@ export function buildRoutes(cfg: Config, log: (message: string) => void): Route[
           url: `${cfg.auditUrl}/audit/events${query}`,
           method: "GET",
           timeoutMs,
+          breaker: breakers.for("Audit Service"),
+          retry: breakers.retry,
         });
       },
     },
@@ -200,7 +225,18 @@ export function buildRoutes(cfg: Config, log: (message: string) => void): Route[
           url: `${cfg.auditUrl}/audit/verify`,
           method: "GET",
           timeoutMs,
+          breaker: breakers.for("Audit Service"),
+          retry: breakers.retry,
         });
+      },
+    },
+    {
+      // CF4: estado del circuito de cada servicio (solo los que ya recibieron llamadas).
+      method: "GET",
+      pattern: /^\/admin\/circuits$/,
+      handler: async ({ req, res }) => {
+        requireAdmin(req, cfg.adminApiKey);
+        sendJson(res, 200, { circuits: breakers.snapshot() });
       },
     },
   ];

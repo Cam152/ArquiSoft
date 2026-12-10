@@ -2,6 +2,7 @@
 // votante: solo elección, candidato y su nombre, más la llave de idempotencia.
 
 import type { Config } from "../config.ts";
+import type { Breakers } from "../resilience/breaker.ts";
 import { callUpstream } from "./upstream.ts";
 import type { UpstreamResponse } from "./upstream.ts";
 
@@ -13,9 +14,11 @@ export interface VoteToStore {
 
 export class VoteClient {
   private readonly cfg: Config;
+  private readonly breakers: Breakers | undefined;
 
-  constructor(cfg: Config) {
+  constructor(cfg: Config, breakers?: Breakers) {
     this.cfg = cfg;
+    this.breakers = breakers;
   }
 
   /**
@@ -38,6 +41,7 @@ export class VoteClient {
         candidate_name: vote.candidateName,
       }),
       timeoutMs: this.cfg.upstreamTimeoutMs,
+      breaker: this.breakers?.for("Vote Service"),
     });
   }
 }
