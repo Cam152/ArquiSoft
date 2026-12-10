@@ -2,7 +2,7 @@
   <img src="artifacts/AGORA_logo.png" alt="AGORA, sistema de votación electrónica" width="320">
 </p>
 
-# AGORA: sistema de votación electrónica (Prototipo 3)
+# AGORA: sistema de votación electrónica (Prototipo 3; Prototipo 4 en desarrollo)
 
 **AGORA** es un sistema distribuido de votación electrónica para elecciones estudiantiles. Un votante entra a
 `https://localhost`, inicia sesión con su documento y su clave, ve las elecciones abiertas, vota **una vez en cada
@@ -13,6 +13,138 @@ votó, pero ningún dato permite unir las dos cosas.
 Proyecto del equipo **1b** para el curso Arquitectura de Software (UNAL, 2026-II, prof. Jeisson Andrés Vergara Vargas).
 El Prototipo 3 rediseña la arquitectura con foco en **seguridad** y **rendimiento**. El artefacto de la entrega es
 [`artifacts/p3_1b.md`](artifacts/p3_1b.md) (exportado como `p3_1b.pdf`).
+El plan del Prototipo 4 está en la [sección Prototipo 4](#prototipo-4-en-desarrollo).
+
+## Prototipo 4 (en desarrollo)
+
+> Las secciones 1 a 13 describen el sistema tal como quedó en el Prototipo 3, que es el punto de partida. El trabajo
+> del Prototipo 4 se hace en ramas `p4/<nombre>` y entra a `main` por Pull Request.
+
+**Objetivo.** Rediseñar la arquitectura para **confiabilidad** (alta disponibilidad, resiliencia y tolerancia a
+fallos), **rendimiento y escalabilidad** e **interoperabilidad**, manteniendo los cinco escenarios de seguridad del
+Prototipo 3.
+
+**Entregas.** Artefacto `p4_1b.pdf` (exportado de `artifacts/p4_1b.md`) en MiCampus el **lunes 14 de diciembre de
+2026**. Presentación en clase el **martes 15 de diciembre**.
+
+### Qué pide el enunciado
+
+| Atributo | Escenario | Patrón |
+|---|---|---|
+| Rendimiento y escalabilidad | RD1 | **Load Balancer**, con pruebas de rendimiento |
+| Rendimiento y escalabilidad | RD2 | Definido por el equipo: **Autoscaling** |
+| Confiabilidad | CF1 | **Replication** (Hot, Warm o Cold Spare) |
+| Confiabilidad | CF2 | **Service Discovery** |
+| Confiabilidad | CF3 | **Cluster** |
+| Confiabilidad | CF4 | Definido por el equipo: **Circuit Breaker + Retry** |
+| Interoperabilidad | IO1 | Definido por el equipo |
+| Seguridad | S1–S5 | Los del Prototipo 3, garantizados de nuevo tras el rediseño |
+
+El artefacto lleva las mismas secciones del Prototipo 3 (equipo, sistema y las cuatro estructuras) y, por cada
+atributo de calidad, sus escenarios, tácticas y patrones. Rendimiento incluye además el análisis de las pruebas.
+
+### Decisión de arquitectura: AGORA sobre Kubernetes (k3s)
+
+AGORA pasa de Docker Compose en un solo equipo a un **clúster k3s de dos nodos**, como el del Laboratorio 8 (rama
+`lab8`). Kubernetes da directamente los patrones de confiabilidad que pide el enunciado: réplicas que se reconcilian
+solas (Replication), nombres DNS estables para cada servicio (Service Discovery), reparto entre réplicas (Load
+Balancer) y reprogramación de pods cuando cae un nodo (Cluster). Docker Compose se mantiene para el desarrollo local.
+
+Cada componente pasa a un objeto de Kubernetes. Cuántas réplicas tiene depende de si guarda estado:
+
+| Componente | Objeto | Réplicas | Por qué |
+|---|---|---|---|
+| `agr-proxy-rp` | Deployment + Service `LoadBalancer` (443 y 80) | 2 · **Hot Spare** | Única entrada; no guarda estado |
+| `agr-web-fr`, `agr-gateway-or` | Deployment + Service | 2–3 · **Hot Spare** | No guardan estado: la sesión viaja en el JWT |
+| `agr-auth-lo`, `agr-voter-lo`, `agr-election-lo` | Deployment + Service | 2 · **Hot Spare** | Su estado está en la base; todas las réplicas de auth comparten `JWT_SECRET` |
+| `agr-vote-lo` | Deployment + Service | 2 · **Hot Spare** | Si dos réplicas publican el mismo evento, resultados y auditoría lo ignoran (`event_id`) |
+| `agr-results-lo` | Deployment + Service | 1 | Los resultados en vivo se reparten en memoria (`hub.rs`): con dos réplicas, cada navegador vería solo la mitad de los votos. Replicarlo exige repartir los eventos por Redis Pub/Sub |
+| `agr-audit-lo` | Deployment + Service | 1 · **Cold Spare** | La cadena de S5 necesita un solo escritor; si cae, Kubernetes lo vuelve a crear |
+| Seis bases y `agr-broker-as` | StatefulSet + volumen | 1 | Replicar PostgreSQL, MongoDB o RabbitMQ queda fuera del alcance; se documenta como límite |
+| `agr-admin-fr` | Pod bajo demanda (`kubectl run`) | — | Se ejecuta solo cuando el administrador lo usa |
+
+Condiciones que salen del Laboratorio 8:
+
+- **Red entre nodos.** En el Lab 8 las peticiones que caían en un pod del otro nodo no respondían. AGORA no funciona
+  así, porque el gateway llama a servicios que pueden estar en el otro nodo. Hay que reinstalar k3s con
+  `--flannel-iface tailscale0` (o con `--flannel-backend wireguard-native`) y comprobar la comunicación entre pods de
+  nodos distintos antes de desplegar.
+- **Tiempo de desalojo.** Kubernetes espera 300 s antes de mover los pods de un nodo caído. Para CF3 se baja con
+  `tolerations` (`node.kubernetes.io/unreachable` y `not-ready`, `tolerationSeconds: 30`).
+- **Plan B.** Si la red entre los dos equipos no se estabiliza, el clúster se monta con **k3d** (k3s de tres nodos
+  dentro de Docker en un solo equipo) y la caída de un nodo se simula con `docker stop`.
+
+### Escenarios propuestos
+
+**Rendimiento y escalabilidad**
+
+| # | Patrón | Qué se construye | Cómo se prueba |
+|---|---|---|---|
+| RD1 | **Load Balancer** | El proxy reparte entre las réplicas del gateway con un Service *headless* (reparto por petición, con `keepalive`); `kube-proxy` reparte para los demás servicios. Se replica también `agr-election-lo`, el cuello de botella que encontró el R4 del Prototipo 3 | k6 con 1, 2 y 3 réplicas del gateway y de `agr-election-lo`: peticiones por segundo, p95 y tasa de error |
+| RD2 | **Autoscaling** | `HorizontalPodAutoscaler` sobre el gateway y `agr-election-lo` (metrics-server viene con k3s), con `requests` de CPU en cada Deployment | k6 con carga creciente: las réplicas suben solas bajo carga y bajan al terminar |
+
+**Confiabilidad**
+
+| # | Patrón | Qué se construye | Cómo se prueba |
+|---|---|---|---|
+| CF1 | **Replication** (Hot y Cold Spare) | Réplicas según la tabla anterior, `podAntiAffinity` para repartirlas entre nodos y `readinessProbe`/`livenessProbe` a partir de los healthchecks actuales | Con k6 corriendo, se borra un pod del gateway o de `agr-election-lo`: tasa de error durante la falla y tiempo de reemplazo. Se contrasta con `agr-audit-lo` (Cold Spare) |
+| CF2 | **Service Discovery** | Un Service por componente; los servicios se llaman por nombre (`http://agr-auth-lo:8081`), resuelto por CoreDNS | Se reemplazan pods y se escalan réplicas: cambian las IP (`kubectl get endpoints`), pero los nombres no y el sistema sigue funcionando |
+| CF3 | **Cluster** | Clúster k3s de dos nodos con las réplicas repartidas entre ellos | Se apaga un nodo en plena votación: tiempo hasta recuperar todas las réplicas y votos perdidos (deben ser 0) |
+| CF4 | **Circuit Breaker + Retry** | En `agr-gateway-or`: tras varios fallos seguidos hacia un servicio, el circuito se abre y el gateway responde 503 de inmediato en lugar de esperar el tiempo máximo; después de un tiempo prueba de nuevo (semiabierto). Reintento con espera creciente solo en operaciones de lectura | Se detiene un servicio: latencia de las respuestas de error antes (espera el tiempo máximo) y después (respuesta inmediata), y recuperación automática al volver el servicio |
+
+**Interoperabilidad**
+
+| # | Opciones | Por definir |
+|---|---|---|
+| IO1 | **A.** Exponer los resultados de una elección a un sistema externo en un formato estándar (REST documentado con OpenAPI, o SOAP), con un componente adaptador. **B.** Formalizar el evento `VoteRegistered`, que ya intercambian servicios en Go, Rust y C#, como modelo canónico con esquema, y agregar un consumidor en otro lenguaje | Confirmar con el profesor si la interoperabilidad debe ser con el sistema de otro equipo |
+
+**Seguridad: cómo se mantiene cada escenario en Kubernetes**
+
+| Escenario | En k3s |
+|---|---|
+| S1 · Secure Channel | El certificado pasa a un Secret `kubernetes.io/tls` montado en el proxy |
+| S2 · Reverse Proxy | Solo el proxy tiene Service `LoadBalancer`; todos los demás son `ClusterIP`. El `resolver` de Nginx pasa al DNS del clúster. Se desactiva Traefik (`--disable traefik`) |
+| S3 · Network Segmentation | Las redes de Docker no existen en Kubernetes: la segmentación se rehace con **NetworkPolicies** (denegar todo por defecto y permitir solo los flujos F1–F22 de `p3/s3/flujos-permitidos.md`). La matriz de alcanzabilidad se repite entre pods |
+| S4 · Fuerza bruta | `externalTrafficPolicy: Local` para conservar la IP real del cliente; el límite por IP cuenta por réplica del proxy y se documenta |
+| S5 · Auditoría | Sin cambios: `agr-audit-lo` sigue con una sola réplica. `AUDIT_CHAIN_KEY` pasa a un Secret |
+
+Las credenciales y llaves pasan de `docker-compose.yml` a Secrets, y las imágenes de los componentes propios se
+publican en GitHub Container Registry para que los dos nodos puedan descargarlas.
+
+### Reparto del trabajo
+
+Cada integrante escribe los manifiestos de Kubernetes de sus propios componentes (sección 13) y entrega código,
+evidencias y su parte del documento:
+
+| Integrante | Tarea | Qué entrega | Sección del documento |
+|---|---|---|---|
+| David | CF4 · Circuit Breaker + Retry | Circuit breaker y reintentos en `agr-gateway-or` (`src/clients/upstream.ts`) con sus pruebas unitarias; funciona igual en Docker Compose y en k3s. Evidencias en `p4/cf4/`: un servicio detenido, respuesta inmediata con el circuito abierto y recuperación al volver el servicio | CF4 |
+| Esteban | CF3 · Cluster e infraestructura | Clúster k3s de dos nodos con la red entre pods funcionando; carpeta `k8s/` base (namespace, ConfigMaps, Secrets, StatefulSets de bases y broker) y guía de despliegue. Evidencias en `p4/cf3/`: caída de un nodo con carga | CF3, estructura de despliegue, equipo y sistema, consolidación y exportación a PDF |
+| Miguel | CF1 · Replication y CF2 · Service Discovery | Imágenes de todos los componentes propios en GHCR desde CI; réplicas, `podAntiAffinity` y probes en los Deployments. Evidencias en `p4/cf1/` y `p4/cf2/` | CF1, CF2 y estructura C&C |
+| Cristian | Seguridad en el borde y RD1 · Load Balancer | Proxy en k3s: Service `LoadBalancer`, Service *headless* del gateway, Secret TLS, `resolver` del clúster y `externalTrafficPolicy`. Verificación de S1, S2 y S4 en `p4/seguridad/` | S1, S2 y S4 en Kubernetes, RD1 (patrón) |
+| Maicol | Pruebas de rendimiento y RD2 · Autoscaling | k6 contra el clúster para RD1; `HorizontalPodAutoscaler` y `requests` de CPU para RD2. Resultados y gráficas en `p4/rd1/` y `p4/rd2/` | RD1 (pruebas y análisis), RD2 y estructura por capas |
+| Camilo | S3 en Kubernetes e IO1 · Interoperabilidad | NetworkPolicies a partir de `p3/s3/flujos-permitidos.md` y la matriz de alcanzabilidad entre pods en `p4/seguridad/s3/`; escenario de interoperabilidad en `p4/io1/`. S5 verificado en el clúster | S3 y S5 en Kubernetes, IO1 y estructura de descomposición |
+
+### Forma de trabajo
+
+- **Ramas.** Cada integrante trabaja en `p4/<nombre>` y todo entra a `main` por Pull Request.
+- **Estructura.** Los manifiestos van en `k8s/` (`base/`, `data/`, `apps/`, `policies/` y `autoscaling/`) y las
+  evidencias en `p4/<escenario>/`.
+- **Orden de integración.** Primero el clúster y `k8s/base` + `k8s/data` (Esteban), luego los Deployments de cada
+  componente (todos) y después lo que depende de ellos: NetworkPolicies, autoscaling y pruebas. CF4 no depende del
+  clúster y puede integrarse en cualquier momento.
+- **Un PR está listo cuando** el sistema se despliega en el clúster, se puede iniciar sesión, votar y ver los
+  resultados en vivo por `https://`, y las evidencias y la sección del documento están en su lugar.
+- **Laboratorios.** Las ramas `lab7` y `lab8` se integran a `main`, y `reliability-component/` pasa a `lab8/`.
+
+### Decisiones pendientes
+
+1. Si la presentación se hace con dos equipos físicos o con el plan B (k3d).
+2. Qué opción de interoperabilidad se toma (IO1).
+3. Si `agr-results-lo` se replica, repartiendo los eventos por Redis Pub/Sub, o se deja con una réplica como límite
+   documentado.
+
+---
 
 ## Contenido
 
