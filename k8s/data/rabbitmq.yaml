@@ -1,0 +1,171 @@
+# =====================================================
+# HEADLESS SERVICE
+# =====================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-broker-as-headless
+  namespace: agora
+spec:
+  clusterIP: None
+  selector:
+    app: agr-broker-as
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+    - name: management
+      port: 15672
+      targetPort: 15672
+
+---
+# =====================================================
+# SERVICE FOR CLIENTS
+# =====================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-broker-as
+  namespace: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-broker-as
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+    - name: management
+      port: 15672
+      targetPort: 15672
+
+---
+# =====================================================
+# RABBITMQ STATEFULSET
+# =====================================================
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: agr-broker-as
+  namespace: agora
+spec:
+  serviceName: agr-broker-as-headless
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: agr-broker-as
+
+  template:
+    metadata:
+      labels:
+        app: agr-broker-as
+
+    spec:
+      nodeSelector:
+        agora-data: "true"
+
+      initContainers:
+        - name: generate-definitions
+          image: busybox:1.36
+
+          command:
+            - sh
+            - -ec
+            - |
+              cp /template/rabbitmq.conf /generated/rabbitmq.conf
+
+              sed \
+                -e "s|__BROKER_USER__|${BROKER_USER}|g" \
+                -e "s|__BROKER_PASSWORD__|${BROKER_PASSWORD}|g" \
+                /template/definitions.template.json \
+                > /generated/definitions.json
+
+              chmod 644 /generated/definitions.json
+
+          env:
+            - name: BROKER_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: BROKER_USER
+
+            - name: BROKER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: BROKER_PASSWORD
+
+          volumeMounts:
+            - name: broker-config
+              mountPath: /template
+              readOnly: true
+
+            - name: generated
+              mountPath: /generated
+
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:3.13-management-alpine
+
+          env:
+            - name: RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS
+              value: "+sbwt none +sbwtdcpu none +sbwtdio none"
+
+
+          ports:
+            - name: amqp
+              containerPort: 5672
+
+            - name: management
+              containerPort: 15672
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+
+          readinessProbe:
+            exec:
+              command:
+                - rabbitmq-diagnostics
+                - -q
+                - check_port_connectivity
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 15
+
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+
+            - name: broker-config
+              mountPath: /etc/rabbitmq/conf.d/20-agora.conf
+              subPath: rabbitmq.conf
+              readOnly: true
+
+            - name: generated
+              mountPath: /etc/rabbitmq/definitions.json
+              subPath: definitions.json
+              readOnly: true
+
+      volumes:
+        - name: broker-config
+          configMap:
+            name: agr-broker-config
+
+        - name: generated
+          emptyDir: {}
+
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 2Gi

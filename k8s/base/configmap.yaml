@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agora-config
+  namespace: agora
+data:
+  AUTH_DB_NAME: "agr_auth_db"
+
+  ELECTIONS_DB_NAME: "elections"
+  VOTERS_DB_NAME: "voters"
+
+  VOTES_MONGO_DB: "votes"
+  AUDIT_MONGO_DB: "audit"
+
+  RESULTS_DB_PORT: "6379"
+  BROKER_AMQP_PORT: "5672"
+
+  SEED_DATA: "true"

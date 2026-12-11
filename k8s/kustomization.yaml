@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - base/namespace.yaml
+  - base/configmap.yaml
+
+  - data/postgres.yaml
+  - data/mongo.yaml
+  - data/redis.yaml
+  - data/rabbitmq.yaml
