@@ -1,0 +1,134 @@
+# agr-vote-lo · Voto anónimo y evento VoteRegistered (Go, :8002)
+# CF1 · Hot Spare: 2 réplicas activas. Si dos réplicas publican el mismo evento (outbox),
+# agr-results-lo y agr-audit-lo lo ignoran por event_id; el voto lleva Idempotency-Key.
+# CF2 · Service agr-vote-lo:8002 (ClusterIP) -> http://agr-vote-lo:8002
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-vote-lo
+  namespace: agora
+  labels:
+    app: agr-vote-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-vote-lo
+  ports:
+    - name: http
+      port: 8002
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agr-vote-lo
+  namespace: agora
+  labels:
+    app: agr-vote-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: agr-vote-lo
+  template:
+    metadata:
+      labels:
+        app: agr-vote-lo
+        app.kubernetes.io/part-of: agora
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: agr-vote-lo
+      containers:
+        - name: agr-vote-lo
+          image: ghcr.io/cam152/arquisoft/agr-vote-lo:main
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8002
+          env:
+            - name: VOTES_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: VOTES_DB_USER
+            - name: VOTES_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: VOTES_DB_PASSWORD
+            - name: BROKER_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: BROKER_USER
+            - name: BROKER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: BROKER_PASSWORD
+            - name: MONGO_URI
+              value: mongodb://$(VOTES_DB_USER):$(VOTES_DB_PASSWORD)@agr-votes-db:27017/?authSource=admin
+            - name: MONGO_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: agora-config
+                  key: VOTES_MONGO_DB
+            - name: AMQP_URL
+              value: amqp://$(BROKER_USER):$(BROKER_PASSWORD)@agr-broker-as:5672/
+            - name: SERVICE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: SERVICE_API_KEY
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # /health (handler.go) responde 503 solo si Mongo no contesta; el broker no se revisa (el outbox
+          # publica cuando vuelva). Liveness solo por TCP: reiniciar el pod no arregla a Mongo caído.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: agr-vote-lo
+  namespace: agora
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: agr-vote-lo

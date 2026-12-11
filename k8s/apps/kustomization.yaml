@@ -1,0 +1,35 @@
+# CF1 (Replication) y CF2 (Service Discovery): Deployments y Services de los componentes de AGORA.
+# agr-proxy-rp (Service LoadBalancer, Secret TLS, resolver) lo escribe Cristian; las bases y el broker, Esteban.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - agr-auth-lo.yaml
+  - agr-voter-lo.yaml
+  - agr-election-lo.yaml
+  - agr-vote-lo.yaml
+  - agr-results-lo.yaml
+  - agr-audit-lo.yaml
+  - agr-gateway-or.yaml
+  - agr-web-fr.yaml
+
+# Imágenes publicadas por CI en GHCR (.github/workflows/ci.yml). Para fijar una versión reproducible:
+#   kustomize edit set image ghcr.io/cam152/arquisoft/agr-auth-lo=ghcr.io/cam152/arquisoft/agr-auth-lo:sha-<commit completo>
+# Las ramas p4/* se publican con la etiqueta p4-<nombre> (p4/miguel -> p4-miguel).
+images:
+  - name: ghcr.io/cam152/arquisoft/agr-auth-lo
+    newTag: main
+  - name: ghcr.io/cam152/arquisoft/agr-voter-lo
+    newTag: main
+  - name: ghcr.io/cam152/arquisoft/agr-election-lo
+    newTag: main
+  - name: ghcr.io/cam152/arquisoft/agr-vote-lo
+    newTag: main
+  - name: ghcr.io/cam152/arquisoft/agr-results-lo
+    newTag: main
+  - name: ghcr.io/cam152/arquisoft/agr-audit-lo
+    newTag: main
+  - name: ghcr.io/cam152/arquisoft/agr-gateway-or
+    newTag: main
+  - name: ghcr.io/cam152/arquisoft/agr-web-fr
+    newTag: main

@@ -1,0 +1,136 @@
+# agr-gateway-or · API Gateway, BFF y saga del voto (Node.js 22, :8080)
+# CF1 · Hot Spare: 2 réplicas activas (RD2 puede subirlas con un HorizontalPodAutoscaler; el mínimo del
+# HPA debe ser 2). Sin estado: la sesión viaja en el JWT y el circuit breaker de CF4 es por réplica.
+# CF2 · Service agr-gateway-or:8080 (ClusterIP) -> http://agr-gateway-or:8080 (lo usan la web y la CLI).
+#       El Service headless para el reparto del proxy (RD1) es de Cristian y debe llevar otro nombre.
+# CF2 · El gateway llama a los servicios por nombre DNS del clúster, no por IP de pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-gateway-or
+  namespace: agora
+  labels:
+    app: agr-gateway-or
+    app.kubernetes.io/part-of: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-gateway-or
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agr-gateway-or
+  namespace: agora
+  labels:
+    app: agr-gateway-or
+    app.kubernetes.io/part-of: agora
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: agr-gateway-or
+  template:
+    metadata:
+      labels:
+        app: agr-gateway-or
+        app.kubernetes.io/part-of: agora
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: agr-gateway-or
+      containers:
+        - name: agr-gateway-or
+          image: ghcr.io/cam152/arquisoft/agr-gateway-or:main
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # CF2: nombres de Service (CoreDNS). Equivalen a agr-auth-lo.agora.svc.cluster.local, etc.
+            - name: AUTH_SERVICE_URL
+              value: http://agr-auth-lo:8081
+            - name: VOTER_SERVICE_URL
+              value: http://agr-voter-lo:8001
+            - name: ELECTION_SERVICE_URL
+              value: http://agr-election-lo:8000
+            - name: VOTE_SERVICE_URL
+              value: http://agr-vote-lo:8002
+            - name: RESULTS_SERVICE_URL
+              value: http://agr-results-lo:8004
+            - name: AUDIT_SERVICE_URL
+              value: http://agr-audit-lo:8005
+            - name: ADMIN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: ADMIN_API_KEY
+            - name: SERVICE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: SERVICE_API_KEY
+            - name: CORS_ORIGINS
+              value: https://localhost
+            # CF4 (David): mismos valores por defecto que Docker Compose.
+            - name: CB_FAILURE_THRESHOLD
+              value: "5"
+            - name: CB_RESET_TIMEOUT_MS
+              value: "10000"
+            - name: RETRY_MAX
+              value: "2"
+            - name: RETRY_BASE_MS
+              value: "100"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          # RD2: el HPA calcula la CPU sobre este request.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: agr-gateway-or
+  namespace: agora
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: agr-gateway-or

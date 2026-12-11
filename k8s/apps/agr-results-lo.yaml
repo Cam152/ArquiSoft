@@ -1,0 +1,101 @@
+# agr-results-lo · Resultados en vivo (Rust, axum, :8004) · responsable: Miguel
+# CF1 · UNA réplica, a propósito: los conteos en vivo se reparten por SSE desde la memoria del proceso
+# (hub.rs). Con dos réplicas, la cola results.vote-registered se repartiría entre ambas y cada
+# navegador vería solo la mitad de los votos. Replicarlo exige repartir los eventos por Redis Pub/Sub
+# (decisión pendiente del README).
+# strategy Recreate: una actualización continua dejaría dos pods consumiendo la cola a la vez durante
+# unos segundos. Con Recreate, el pod viejo se apaga antes de que arranque el nuevo.
+# CF2 · Service agr-results-lo:8004 (ClusterIP) -> http://agr-results-lo:8004
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-results-lo
+  namespace: agora
+  labels:
+    app: agr-results-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-results-lo
+  ports:
+    - name: http
+      port: 8004
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agr-results-lo
+  namespace: agora
+  labels:
+    app: agr-results-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: agr-results-lo
+  template:
+    metadata:
+      labels:
+        app: agr-results-lo
+        app.kubernetes.io/part-of: agora
+    spec:
+      containers:
+        - name: agr-results-lo
+          image: ghcr.io/cam152/arquisoft/agr-results-lo:main
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8004
+          env:
+            - name: PORT
+              value: "8004"
+            - name: RESULTS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: RESULTS_DB_PASSWORD
+            - name: BROKER_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: BROKER_USER
+            - name: BROKER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: BROKER_PASSWORD
+            # Las claves deben poder ir en una URL sin codificar (letras, números, guion y guion bajo).
+            - name: REDIS_URL
+              value: redis://:$(RESULTS_DB_PASSWORD)@agr-results-db:6379
+            - name: AMQP_URL
+              value: amqp://$(BROKER_USER):$(BROKER_PASSWORD)@agr-broker-as:5672/%2f
+            - name: RESULTS_QUEUE
+              value: results.vote-registered
+          # /health responde 503 si Redis no contesta: el pod sale del Service hasta que vuelva.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # Reiniciar no arregla un Redis caído (el servicio ya reconecta solo); basta con ver que escucha.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
