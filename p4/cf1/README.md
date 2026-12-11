@@ -126,7 +126,7 @@ componente. No se incluyen cifras hasta tenerlas medidas.
 
 ## Imágenes en GHCR
 
-El job `publish` de `ci.yml` construye y publica **10 imágenes** (matriz): `agr-proxy-rp`, `agr-web-fr`, `agr-gateway-or`,
+El job `publish` de `ci.yml` (un solo job, un solo check por rama) construye y publica **10 imágenes** una tras otra: `agr-proxy-rp`, `agr-web-fr`, `agr-gateway-or`,
 `agr-auth-lo`, `agr-voter-lo`, `agr-election-lo`, `agr-vote-lo`, `agr-results-lo`, `agr-audit-lo` y `agr-admin-fr`.
 El broker y las bases usan imágenes oficiales; `agr-broker-as` en k3s usa `rabbitmq:3.13-management-alpine` con su
 configuración en un ConfigMap (Esteban), así que no se publica.
@@ -134,7 +134,7 @@ configuración en un ConfigMap (Esteban), así que no se publica.
 - **Nombre:** `ghcr.io/<dueño>/<repo>/<componente>`, en minúsculas (hoy `ghcr.io/cam152/arquisoft/<componente>`), la misma
   convención que ya tenía la imagen de `agr-vote-lo`.
 - **Etiquetas:** `sha-<commit completo>` (reproducible), el nombre de la rama (`p4/miguel` → `p4-miguel`) y `latest` solo en `main`.
-- **Cuándo:** en cada `push` a `main` o a una rama `p4/*`, y solo si pasan todas las pruebas del flujo.
+- **Cuándo:** en cada `push` a `main`, solo si pasan todas las pruebas del flujo (en las ramas `p4/*` el job aparece como *Skipped*, igual que en las de los demás). Para publicar desde una rama: *Actions → CI/CD → Run workflow* y elegir la rama (`p4/miguel` publica la etiqueta `p4-miguel`).
 - **Credenciales:** solo `GITHUB_TOKEN` con `packages: write` en ese job; ningún secreto personal ni en el repositorio.
 - **Plataforma:** `linux/amd64`.
 - **Uso en los Deployments:** los manifiestos usan la etiqueta `main`; para fijar una versión reproducible:
