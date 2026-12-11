@@ -1,0 +1,165 @@
+# =====================================================
+# VOTES DATABASE
+# =====================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-votes-db
+  namespace: agora
+spec:
+  clusterIP: None
+  selector:
+    app: agr-votes-db
+  ports:
+    - port: 27017
+      targetPort: 27017
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: agr-votes-db
+  namespace: agora
+spec:
+  serviceName: agr-votes-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agr-votes-db
+  template:
+    metadata:
+      labels:
+        app: agr-votes-db
+    spec:
+      nodeSelector:
+        agora-data: "true"
+      containers:
+        - name: mongo
+          image: mongo:7
+          args:
+          - "--quiet"
+          - "--bind_ip_all"
+          ports:
+            - containerPort: 27017
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: VOTES_DB_USER
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: VOTES_DB_PASSWORD
+          readinessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - "db.adminCommand({ping: 1}).ok"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 2Gi
+
+---
+# =====================================================
+# AUDIT DATABASE
+# =====================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-audit-db
+  namespace: agora
+spec:
+  clusterIP: None
+  selector:
+    app: agr-audit-db
+  ports:
+    - port: 27017
+      targetPort: 27017
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: agr-audit-db
+  namespace: agora
+spec:
+  serviceName: agr-audit-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agr-audit-db
+  template:
+    metadata:
+      labels:
+        app: agr-audit-db
+    spec:
+      nodeSelector:
+        agora-data: "true"
+      containers:
+        - name: mongo
+          image: mongo:7
+          command: ["mongod"]
+          args: ["--quiet", "--bind_ip_all"]
+          ports:
+            - containerPort: 27017
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: AUDIT_DB_USER
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: AUDIT_DB_PASSWORD
+          readinessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - "db.adminCommand({ping: 1}).ok"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 2Gi
