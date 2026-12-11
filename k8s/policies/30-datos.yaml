@@ -1,0 +1,145 @@
+# S3 · Zonas de datos y mensajería (en el P3: una red por servicio y agr-bus-net). PROPUESTA para revisión de Camilo.
+#
+# Cada base acepta solo a su servicio (F11–F16) y el broker solo a sus tres clientes (F17–F19). Ninguna base ni el
+# broker tienen salida (default-deny), salvo el DNS. La consola de RabbitMQ (F20, 15672) no se abre: se usa con
+# kubectl -n agora port-forward svc/agr-broker-as 15672, que no pasa por la red de pods.
+# Así quedan cerrados, como en el P3, agr-vote-lo -> agr-voters-db y agr-voter-lo -> agr-votes-db (el cruce que
+# rompería el anonimato del voto).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-auth-db
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-auth-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F11
+        - podSelector:
+            matchLabels:
+              app: agr-auth-lo
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-elections-db
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-elections-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F12
+        - podSelector:
+            matchLabels:
+              app: agr-election-lo
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-voters-db
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-voters-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F13
+        - podSelector:
+            matchLabels:
+              app: agr-voter-lo
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-votes-db
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-votes-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F14
+        - podSelector:
+            matchLabels:
+              app: agr-vote-lo
+      ports:
+        - protocol: TCP
+          port: 27017
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-results-db
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-results-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F15
+        - podSelector:
+            matchLabels:
+              app: agr-results-lo
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-audit-db
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-audit-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F16
+        - podSelector:
+            matchLabels:
+              app: agr-audit-lo
+      ports:
+        - protocol: TCP
+          port: 27017
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-broker-as
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-broker-as
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F17, F18, F19
+        - podSelector:
+            matchLabels:
+              app: agr-vote-lo
+        - podSelector:
+            matchLabels:
+              app: agr-results-lo
+        - podSelector:
+            matchLabels:
+              app: agr-audit-lo
+      ports:
+        - protocol: TCP
+          port: 5672
