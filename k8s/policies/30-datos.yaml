@@ -1,4 +1,5 @@
-# S3 · Zonas de datos y mensajería (en el P3: una red por servicio y agr-bus-net). PROPUESTA para revisión de Camilo.
+# S3 · Zonas de datos y mensajería (en el P3: una red por servicio y agr-bus-net).
+# Propuesta de Cristian, revisada por Camilo (S3) y verificada con p4/seguridad/s3/verificar-segmentacion-k8s.sh.
 #
 # Cada base acepta solo a su servicio (F11–F16) y el broker solo a sus tres clientes (F17–F19). Ninguna base ni el
 # broker tienen salida (default-deny), salvo el DNS. La consola de RabbitMQ (F20, 15672) no se abre: se usa con

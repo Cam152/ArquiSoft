@@ -1,0 +1,49 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:27:56 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+Ataque B: modificar y recalcular el hash
+El atacante conoce el formato y recalcula el hash con SHA-256, pero no tiene AUDIT_CHAIN_KEY (HMAC).
+
+--- Documento original en agr-audit-db (seq 21)
+{"_id":"s5-ff2ur8yz-3","event_id":"s5-ff2ur8yz-3","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":21,"prev_hash":"76c5fe24d7c5fa9ad296373b3b5c8c750224f22719e3355505a512118ac002bf","hash":"ef47ec8788bf98794f1be3a7732a639ec6058fdc9f8991e4ceb3264e7b42f2f2"}
+
+--- Ataque (mongosh dentro de agr-audit-db-0, con el usuario de la base)
+const crypto = require("crypto");
+const d = db.events.findOne({_id: "s5-ff2ur8yz-3"});
+d.election_id = 999;
+const iso = (x) => x.toISOString();
+const canon = JSON.stringify(["agora-audit-v1", Number(d.seq), d.event_id, d.type, Number(d.election_id), iso(d.occurred_at), iso(d.recorded_at), d.prev_hash]);
+const forged = crypto.createHash("sha256").update(canon).digest("hex");
+printjson(db.events.updateOne({_id: d._id}, {$set: {election_id: 999, hash: forged}}));
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 1,
+  modifiedCount: 1,
+  upsertedCount: 0
+}
+
+--- Documento después del ataque
+{"_id":"s5-ff2ur8yz-3","event_id":"s5-ff2ur8yz-3","type":"VoteRegistered","election_id":999,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":21,"prev_hash":"76c5fe24d7c5fa9ad296373b3b5c8c750224f22719e3355505a512118ac002bf","hash":"7147d5d02ad8d65c07d899058da2708e1210c871ef00dc78dd5472392d86db74"}
+
+--- Verificación después del ataque: agora audit verify (código 1)
+Eventos: 23 (encadenados: 23)
+Último seq: 23
+Último hash: 6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6
+Verificado: 2026-12-12T04:27:54Z
+Resultado: ALTERADA, 2 problema(s):
+SEQ  TIPO         EVENTO         DETALLE
+21   modificado   s5-ff2ur8yz-3  El hash no coincide con el contenido: el evento fue modificado
+22   enlace roto  s5-ff2ur8yz-4  prev_hash no es el hash del evento anterior
+Error: la auditoría fue alterada: hay eventos modificados, borrados o insertados fuera del servicio
+command terminated with exit code 1
+
+JSON: Error: la auditoría fue alterada: hay eventos modificados, borrados o insertados fuera del servicio{"valid":false,"total_events":23,"chained_events":23,"head_seq":23,"head_hash":"6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6","known_head_seq":23,"checked_at":"2026-12-12T04:27:53Z","problem_count":2,"problems":[{"kind":"altered","seq":21,"event_id":"s5-ff2ur8yz-3","detail":"El hash no coincide con el contenido: el evento fue modificado" }, {"kind":"broken_link","seq":22,"event_id":"s5-ff2ur8yz-4","detail":"prev_hash no es el hash del evento anterior" } ]}command terminated with exit code 1
+
+--- Se restaura el documento y se verifica otra vez (código 0)
+Eventos: 23 (encadenados: 23)
+Último seq: 23
+Último hash: 6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6
+Verificado: 2026-12-12T04:27:56Z
+Resultado: OK, la cadena de auditoría está intacta.

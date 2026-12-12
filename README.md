@@ -130,7 +130,10 @@ evidencias y su parte del documento:
 | Escenario | Estado | Evidencia |
 |---|---|---|
 | CF4 · Circuit Breaker + Retry | En `main` (PR #22). Pruebas del gateway 47/47 y verificación de punta a punta 13/13: con un servicio congelado, el gateway pasa de esperar ≈ 5 s a responder 503 en ≈ 25 ms, y se recupera solo cuando el servicio vuelve | [`p4/cf4/`](p4/cf4/README.md) |
-| RD1, RD2, CF1, CF2, CF3, IO1 y S1–S5 en k3s | En desarrollo | — |
+| S3 · Network Segmentation en k3s | Rama `p4/camilo`. 21 NetworkPolicies (`default-deny` y un flujo por política). Matriz entre pods en k3d: caminos no autorizados **283 → 0**, los 21 flujos permitidos abiertos y pods de AGORA con internet **19 → 0**; con las políticas, el flujo completo por HTTPS pasa 8/8 | [`p4/seguridad/s3/`](p4/seguridad/s3/README.md) |
+| S5 · Auditoría en k3s | Rama `p4/camilo`. 5/5 ataques detectados con el `seq` exacto, 0 falsos positivos; al borrar el pod de `agr-audit-lo` con eventos llegando, 0 eventos perdidos (Cold Spare). Se corrigió `agr-audit-db`, que corría sin autenticación | [`p4/seguridad/s5/`](p4/seguridad/s5/README.md) |
+| IO1 · API de resultados para sistemas externos | Rama `p4/camilo`. Adaptador `agr-interop-io` con contrato OpenAPI 3.1, JSON o CSV y errores RFC 9457. Cliente externo 17/17, Schemathesis 304/304, pruebas 29/29; con un servicio caído responde 503 con `Retry-After` | [`p4/io1/`](p4/io1/README.md) |
+| RD1, RD2, CF1, CF2, CF3, S1, S2 y S4 en k3s | En desarrollo | — |
 
 ### Forma de trabajo
 
@@ -147,7 +150,8 @@ evidencias y su parte del documento:
 ### Decisiones pendientes
 
 1. Si la presentación se hace con dos equipos físicos o con el plan B (k3d).
-2. Qué opción de interoperabilidad se toma (IO1).
+2. ~~Qué opción de interoperabilidad se toma (IO1).~~ Se tomó la **A**: API de resultados para sistemas externos con
+   contrato OpenAPI y un adaptador (`agr-interop-io`, [`p4/io1/`](p4/io1/README.md)).
 3. Si `agr-results-lo` se replica, repartiendo los eventos por Redis Pub/Sub, o se deja con una réplica como límite
    documentado.
 
@@ -196,15 +200,16 @@ Dos garantías guían el diseño:
 
 ### 2.1 Componentes
 
-17 componentes en contenedores: 9 propios, en seis lenguajes, y 8 de software existente. Siguen la convención
-`agr-<nombre>-<nivel>`: `-rp` borde, `-fr` presentación, `-or` orquestación, `-lo` lógica, `-as` asincronía y
-`-db` datos. El nombre es el mismo de la carpeta y del servicio en `docker-compose.yml`.
+18 componentes en contenedores: 10 propios, en seis lenguajes, y 8 de software existente. Siguen la convención
+`agr-<nombre>-<nivel>`: `-rp` borde, `-fr` presentación, `-io` interoperabilidad (P4), `-or` orquestación, `-lo`
+lógica, `-as` asincronía y `-db` datos. El nombre es el mismo de la carpeta y del servicio en `docker-compose.yml`.
 
 | Componente | Tecnología | Puerto interno | Responsable | Qué hace |
 |---|---|---|---|---|
 | `agr-proxy-rp` | Nginx (Alpine 3.22) | 443, 80 | Cristian (S2), Miguel (S1), Esteban (S4) | Única entrada: TLS, enrutamiento, encabezados de seguridad, límites |
 | `agr-web-fr` | TypeScript, Next.js (SSR) | 3000 | Cristian | Aplicación web del votante |
 | `agr-admin-fr` | Go, Cobra | — (bajo demanda) | Maicol | CLI `agora` del administrador |
+| `agr-interop-io` | Python, FastAPI | 8006 | Camilo | IO1 (P4): API de resultados para sistemas externos (OpenAPI 3.1, JSON o CSV); lee del gateway |
 | `agr-gateway-or` | TypeScript, Node.js 22 | 8080 | David | API Gateway, BFF y saga del voto; circuit breaker por servicio (CF4); sin estado (1 a N réplicas) |
 | `agr-auth-lo` | Java 21, Spring Boot | 8081 | Esteban | Inicio de sesión, JWT y bloqueo de cuentas |
 | `agr-voter-lo` | Java 21, Spring Boot | 8001 | Camilo | Participación: quién ya votó en qué elección |
@@ -300,7 +305,7 @@ p3/perf/run-all.sh        # R1 a R4 completos (~25 min), desde la raíz del repo
 #    Sin Git Bash, el mismo script corre dentro de Docker:
 #    docker run --rm -v "${PWD}:/repo" -w /repo alpine sh -c "apk add --no-cache openssl bash >/dev/null && bash p3/s1/gen-certs.sh"
 
-# 2. Construir y levantar todo (espera a que los 16 contenedores estén sanos)
+# 2. Construir y levantar todo (espera a que los 17 contenedores estén sanos)
 docker compose up -d --build --wait
 
 # 3. Comprobar
@@ -384,6 +389,10 @@ Desde fuera se llega por `https://localhost/api/...`; dentro de Docker, por `htt
 
 Las rutas `/admin/...` solo funcionan por la red interna: en el proxy, `/api/admin/...` responde 404.
 
+Los sistemas externos no usan esta API sino la de IO1, `https://localhost/interop/v1/...`, con su propio contrato
+([`agr-interop-io/openapi/resultados-v1.yaml`](agr-interop-io/openapi/resultados-v1.yaml)) y una llave en
+`X-Interop-Key` (ver [`agr-interop-io/`](agr-interop-io/README.md)).
+
 Si un servicio falla 5 veces seguidas, el gateway abre su circuito y durante 10 s responde **503 con `Retry-After`**
 sin llamarlo. Pasado ese tiempo deja pasar una llamada de prueba y, si sale bien, vuelve a la normalidad. Las lecturas
 (GET) que fallan por un error pasajero se reintentan hasta 2 veces; las escrituras nunca (ver
@@ -412,6 +421,7 @@ Todas tienen un valor por defecto en `docker-compose.yml`; para cambiarlas se co
 | `SERVICE_API_KEY` | `dev-service-key` | Llave entre el gateway y los servicios |
 | `AUDIT_CHAIN_KEY` | `dev-audit-chain-key-change-me-...` | Llave del HMAC de la auditoría (S5); mínimo 32 caracteres, solo la recibe `agr-audit-lo` |
 | `LOGIN_RATE`, `LOGIN_BURST` | `5r/m`, `5` | Límite de inicio de sesión por IP en el proxy (S4) |
+| `INTEROP_API_KEYS` | `dev-interop-key-0123456789` | Llaves de los sistemas externos para `/interop/v1` (IO1), separadas por comas; mínimo 16 caracteres cada una |
 | `PROXY_HTTP_PORT` | `80` | Puerto del equipo para el 80 del proxy, si está ocupado |
 | `CORS_ORIGINS` | `https://localhost` | Orígenes permitidos en el gateway |
 | `CB_FAILURE_THRESHOLD`, `CB_RESET_TIMEOUT_MS` | `5`, `10000` | Circuit breaker del gateway: fallos seguidos que abren el circuito (`0` lo desactiva) y milisegundos que queda abierto (CF4) |
@@ -470,6 +480,7 @@ bash p4/cf4/verificar-cf4.sh
 ├── agr-proxy-rp/          Nginx: reverse proxy, TLS y límites (S1, S2, S4)
 ├── agr-web-fr/            Web del votante (Next.js)
 ├── agr-admin-fr/          CLI de administración (Go)
+├── agr-interop-io/        API de resultados para sistemas externos (FastAPI, IO1) y su contrato OpenAPI
 ├── agr-gateway-or/        API Gateway (Node.js)
 ├── agr-auth-lo/           Autenticación y bloqueo de cuentas (Spring Boot)
 ├── agr-voter-lo/          Participación (Spring Boot)
@@ -478,15 +489,18 @@ bash p4/cf4/verificar-cf4.sh
 ├── agr-results-lo/        Resultados en vivo (Rust)
 ├── agr-audit-lo/          Auditoría encadenada (.NET)
 ├── agr-broker-as/         RabbitMQ con su topología
-├── docker-compose.yml     Despliegue completo: 17 servicios, 11 redes, 7 volúmenes
+├── docker-compose.yml     Despliegue completo: 18 servicios, 11 redes, 7 volúmenes
 ├── docker-compose.test.yml  Prueba de punta a punta de agr-vote-lo
 ├── .env.example           Variables de entorno
 ├── artifacts/             Artefactos de las entregas (p3_1b.md, p2_1b.md y sus vistas)
 ├── p3/                    Evidencias del Prototipo 3
 │   ├── s1/  … s5/         Un escenario de seguridad por carpeta: scripts, antes y después
 │   └── perf/              Pruebas de rendimiento R1 a R4, resultados y gráficas
+├── k8s/                   Manifiestos de Kubernetes: base, data, apps y policies (S3)
 └── p4/                    Evidencias del Prototipo 4, una carpeta por escenario
-    └── cf4/               Circuit Breaker + Retry: verificación, evidencia y capturas
+    ├── cf4/               Circuit Breaker + Retry: verificación, evidencia y capturas
+    ├── io1/               Interoperabilidad: sistema externo, verificación y evidencia
+    └── seguridad/         S1–S5 en k3s (s3/: matriz entre pods; s5/: ataques a la auditoría)
 ```
 
 ## 13. Equipo
@@ -496,6 +510,6 @@ bash p4/cf4/verificar-cf4.sh
 | David Fernando Benjumea Mora | `agr-gateway-or`, `agr-election-lo`, `agr-elections-db` | S3 · Network Segmentation |
 | Esteban Prieto Lugo | `agr-auth-lo`, `agr-auth-db` | S4 · Bloqueo de cuentas y límite de inicio de sesión |
 | Maicol Sebastián Olarte Ramírez | `agr-vote-lo`, `agr-votes-db`, `agr-broker-as`, `agr-admin-fr` | Rendimiento y escalabilidad (R1–R4) |
-| Camilo Borja Rojas | `agr-voter-lo`, `agr-voters-db`, `agr-audit-lo`, `agr-audit-db` | S5 · Auditoría a prueba de alteraciones |
+| Camilo Borja Rojas | `agr-voter-lo`, `agr-voters-db`, `agr-audit-lo`, `agr-audit-db`, `agr-interop-io` (P4) | S5 · Auditoría a prueba de alteraciones |
 | Cristian Felipe Moreno Gomez | `agr-web-fr`, `agr-proxy-rp` | S2 · Reverse Proxy |
 | Miguel Angel Zamudio Villa | `agr-results-lo`, `agr-results-db` | S1 · Secure Channel |

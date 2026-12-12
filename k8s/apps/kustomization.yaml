@@ -14,6 +14,8 @@ resources:
   - agr-gateway-or.yaml
   - agr-web-fr.yaml
   - agr-proxy-rp.yaml
+  # IO1 (Camilo): adaptador de interoperabilidad. Su Secret agr-interop-keys lo crea p4/io1/crear-secret-interop.sh.
+  - agr-interop-io.yaml
 
 # Imágenes publicadas por CI en GHCR (.github/workflows/ci.yml). Para fijar una versión reproducible:
 #   kustomize edit set image ghcr.io/cam152/arquisoft/agr-auth-lo=ghcr.io/cam152/arquisoft/agr-auth-lo:sha-<commit completo>
@@ -36,4 +38,6 @@ images:
   - name: ghcr.io/cam152/arquisoft/agr-web-fr
     newTag: main
   - name: ghcr.io/cam152/arquisoft/agr-proxy-rp
+    newTag: main
+  - name: ghcr.io/cam152/arquisoft/agr-interop-io
     newTag: main

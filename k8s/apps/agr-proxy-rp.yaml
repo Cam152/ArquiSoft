@@ -112,6 +112,9 @@ spec:
               value: agr-gateway-or-headless.agora.svc.cluster.local:8080
             - name: WEB_UPSTREAM
               value: agr-web-fr.agora.svc.cluster.local:3000
+            # IO1 (Camilo): /interop/ va al adaptador de interoperabilidad (Service ClusterIP, como la web).
+            - name: INTEROP_UPSTREAM
+              value: agr-interop-io.agora.svc.cluster.local:8006
             # S4: los mismos valores de Docker Compose. Cada réplica del proxy los aplica por su lado.
             - name: LOGIN_RATE
               value: 5r/m

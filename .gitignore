@@ -342,3 +342,6 @@ p3/s1/certs/
 #Documents whose submission is not mandatory
 p2_1b.pdf
 \[SwArch_2026ii\] - Laboratory 6.pdf
+
+# Caché de Schemathesis (p4/io1/verificar-io1.sh)
+.schemathesis/

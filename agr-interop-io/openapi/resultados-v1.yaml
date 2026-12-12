@@ -1,0 +1,376 @@
+openapi: 3.1.0
+# IO1 · Interoperabilidad (P4, responsable: Camilo).
+# Contrato de la API de resultados de AGORA para sistemas externos. Es la fuente de verdad: agr-interop-io lo sirve
+# tal cual en /interop/v1/openapi.yaml y sus pruebas validan cada respuesta contra estos esquemas. Un cambio que rompa
+# a los clientes exige una versión nueva (/interop/v2); agregar campos opcionales no.
+info:
+  title: AGORA · API de resultados para sistemas externos
+  version: 1.0.0
+  summary: Elecciones y resultados de AGORA en JSON o CSV, para sistemas de otras dependencias.
+  description: |
+    API de solo lectura con la que un sistema externo (por ejemplo, el sistema de información académica de la
+    universidad o el de otra dependencia) consulta las elecciones de AGORA y sus resultados.
+
+    - **Formatos.** JSON (`application/json`) y CSV (`text/csv`, RFC 4180, UTF-8, fin de línea CRLF). El formato se
+      elige con el encabezado `Accept` o con el parámetro `format`; si llegan ambos, manda `format`.
+    - **Fechas.** RFC 3339 en UTC (`2026-12-14T15:00:00Z`).
+    - **Errores.** `application/problem+json` (RFC 9457), con `type`, `title`, `status` y `detail`.
+    - **Autenticación.** Cada sistema externo recibe una llave propia que envía en `X-Interop-Key`.
+    - **Anonimato.** La API nunca expone quién votó ni datos de los votantes: solo conteos por candidato.
+    - **Resultados en vivo.** Mientras la elección está abierta (`status: active`) los conteos cambian; `is_final`
+      pasa a `true` cuando la elección se cierra. Las respuestas llevan `Cache-Control: no-store`.
+  contact:
+    name: Equipo 1b · Arquitectura de Software, UNAL 2026-II
+  license:
+    name: Uso académico
+    identifier: CC-BY-4.0
+servers:
+  - url: https://localhost/interop/v1
+    description: Entrada única de AGORA (agr-proxy-rp). En el clúster, https://<IP de un nodo>/interop/v1.
+security:
+  - interopKey: []
+tags:
+  - name: Elecciones
+  - name: Resultados
+  - name: Contrato
+paths:
+  /elections:
+    get:
+      tags: [Elecciones]
+      operationId: listElections
+      summary: Lista las elecciones de AGORA
+      parameters:
+        - $ref: "#/components/parameters/Format"
+      responses:
+        "200":
+          description: Elecciones, de la más reciente a la más antigua.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ElectionList"
+            text/csv:
+              schema:
+                type: string
+              example: "election_id,name,status,is_final,starts_at,ends_at,candidate_count\r\n1,Representante estudiantil 2026,active,false,,,3\r\n"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /elections/{electionId}:
+    get:
+      tags: [Elecciones]
+      operationId: getElection
+      summary: Una elección con sus candidatos
+      parameters:
+        - $ref: "#/components/parameters/ElectionId"
+      responses:
+        "200":
+          description: La elección.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Election"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /elections/{electionId}/results:
+    get:
+      tags: [Resultados]
+      operationId: getElectionResults
+      summary: Resultados de una elección
+      description: |
+        Conteo de votos por candidato, con su porcentaje sobre el total. Incluye a los candidatos sin votos. Los
+        candidatos van ordenados por votos (de mayor a menor) y, en empate, por número en el tarjetón.
+      parameters:
+        - $ref: "#/components/parameters/ElectionId"
+        - $ref: "#/components/parameters/Format"
+      responses:
+        "200":
+          description: Resultados de la elección.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ElectionResults"
+            text/csv:
+              schema:
+                type: string
+              example: "election_id,election_name,status,is_final,generated_at,position,candidate_id,number,name,votes,percentage\r\n1,Representante estudiantil 2026,active,false,2026-12-14T15:00:00Z,1,2,2,Ana Gómez,7,58.33\r\n"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /openapi.yaml:
+    get:
+      tags: [Contrato]
+      operationId: getContract
+      summary: Este contrato (OpenAPI 3.1)
+      security: []
+      responses:
+        "200":
+          description: El documento OpenAPI.
+          content:
+            application/yaml:
+              schema:
+                type: string
+components:
+  securitySchemes:
+    interopKey:
+      type: apiKey
+      in: header
+      name: X-Interop-Key
+      description: Llave del sistema externo. AGORA entrega una por sistema y puede revocarla sin afectar a los demás.
+  parameters:
+    ElectionId:
+      name: electionId
+      in: path
+      required: true
+      description: Identificador de la elección en AGORA.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+    Format:
+      name: format
+      in: query
+      required: false
+      description: Formato de la respuesta. Si se omite, se usa el encabezado `Accept` (JSON por defecto).
+      schema:
+        type: string
+        enum: [json, csv]
+  headers:
+    NoStore:
+      description: Los resultados cambian mientras la elección está abierta; no se guardan en caché.
+      schema:
+        type: string
+        const: no-store
+  responses:
+    BadRequest:
+      description: Parámetro inválido (por ejemplo, un `format` desconocido).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Falta la llave `X-Interop-Key` o no es válida.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: La elección no existe.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotAcceptable:
+      description: El encabezado `Accept` no admite ninguno de los formatos de la operación.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unavailable:
+      description: AGORA no puede responder en este momento. Reintentar después de `Retry-After` segundos.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Status:
+      type: string
+      description: "`draft`: en preparación; `active`: abierta, recibe votos; `closed`: cerrada, resultados definitivos."
+      enum: [draft, active, closed]
+    Timestamp:
+      type: [string, "null"]
+      format: date-time
+      description: Fecha y hora RFC 3339 en UTC, o `null` si no está definida.
+    ElectionSummary:
+      type: object
+      additionalProperties: false
+      required: [election_id, name, status, is_final, starts_at, ends_at, candidate_count]
+      properties:
+        election_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/Status"
+        is_final:
+          type: boolean
+          description: "`true` cuando la elección está cerrada y sus resultados ya no cambian."
+        starts_at:
+          $ref: "#/components/schemas/Timestamp"
+        ends_at:
+          $ref: "#/components/schemas/Timestamp"
+        candidate_count:
+          type: integer
+          minimum: 0
+    ElectionList:
+      type: object
+      additionalProperties: false
+      required: [schema_version, source, generated_at, elections]
+      properties:
+        schema_version:
+          type: string
+          const: "1.0"
+        source:
+          type: string
+          const: AGORA
+        generated_at:
+          type: string
+          format: date-time
+        elections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ElectionSummary"
+    Candidate:
+      type: object
+      additionalProperties: false
+      required: [candidate_id, number, name]
+      properties:
+        candidate_id:
+          type: integer
+          minimum: 1
+        number:
+          type: integer
+          minimum: 0
+          description: Número del candidato en el tarjetón.
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: [string, "null"]
+    Election:
+      type: object
+      additionalProperties: false
+      required: [schema_version, source, election_id, name, status, is_final, starts_at, ends_at, candidate_count, candidates]
+      properties:
+        schema_version:
+          type: string
+          const: "1.0"
+        source:
+          type: string
+          const: AGORA
+        election_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/Status"
+        is_final:
+          type: boolean
+        starts_at:
+          $ref: "#/components/schemas/Timestamp"
+        ends_at:
+          $ref: "#/components/schemas/Timestamp"
+        candidate_count:
+          type: integer
+          minimum: 0
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/Candidate"
+    CandidateResult:
+      type: object
+      additionalProperties: false
+      required: [position, candidate_id, number, name, votes, percentage]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+          description: Puesto según los votos (1 = más votado). En empate, puestos consecutivos por número.
+        candidate_id:
+          type: integer
+          minimum: 1
+        number:
+          type: integer
+          minimum: 0
+        name:
+          type: string
+          minLength: 1
+        votes:
+          type: integer
+          minimum: 0
+        percentage:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Porcentaje sobre `total_votes`, con dos decimales. 0 si no hay votos.
+    ElectionResults:
+      type: object
+      additionalProperties: false
+      required: [schema_version, source, generated_at, election, total_votes, candidates]
+      properties:
+        schema_version:
+          type: string
+          const: "1.0"
+        source:
+          type: string
+          const: AGORA
+        generated_at:
+          type: string
+          format: date-time
+          description: Momento en que AGORA armó la respuesta.
+        election:
+          $ref: "#/components/schemas/ElectionSummary"
+        total_votes:
+          type: integer
+          minimum: 0
+        candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/CandidateResult"
+    Problem:
+      type: object
+      description: Detalle de un error (RFC 9457).
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string

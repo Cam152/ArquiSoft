@@ -1,0 +1,12 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:27:27 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+Eventos publicados en audit.vote-registered (exchange por defecto): 5/5
+Eventos guardados en agr-audit-db: 5
+
+{"event_id":"s5-ff2ur8yz-1","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":19,"prev_hash":"72b117c1b0a8cd079b42aad47397539c175d0fcfb48ba689ea3a59717af9cf94","hash":"bad1bca578201d714ae0858edf107b685fc3f44515450b1a5a10ec591731c127"}
+{"event_id":"s5-ff2ur8yz-2","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":20,"prev_hash":"bad1bca578201d714ae0858edf107b685fc3f44515450b1a5a10ec591731c127","hash":"76c5fe24d7c5fa9ad296373b3b5c8c750224f22719e3355505a512118ac002bf"}
+{"event_id":"s5-ff2ur8yz-3","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":21,"prev_hash":"76c5fe24d7c5fa9ad296373b3b5c8c750224f22719e3355505a512118ac002bf","hash":"ef47ec8788bf98794f1be3a7732a639ec6058fdc9f8991e4ceb3264e7b42f2f2"}
+{"event_id":"s5-ff2ur8yz-4","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":22,"prev_hash":"ef47ec8788bf98794f1be3a7732a639ec6058fdc9f8991e4ceb3264e7b42f2f2","hash":"b01f1bf34cf4d59e87839adf731c9bf01ff7091d59d8867395f1e98f3951210d"}
+{"event_id":"s5-ff2ur8yz-5","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":23,"prev_hash":"b01f1bf34cf4d59e87839adf731c9bf01ff7091d59d8867395f1e98f3951210d","hash":"6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6"}

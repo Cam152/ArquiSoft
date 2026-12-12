@@ -1,0 +1,14 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:27:31 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+Estado de la cadena antes de cualquier ataque.
+
+> agora audit verify  (código 0)
+Eventos: 23 (encadenados: 23)
+Último seq: 23
+Último hash: 6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6
+Verificado: 2026-12-12T04:27:31Z
+Resultado: OK, la cadena de auditoría está intacta.
+
+JSON: {"valid":true,"total_events":23,"chained_events":23,"head_seq":23,"head_hash":"6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6","known_head_seq":23,"checked_at":"2026-12-12T04:27:30Z","problem_count":0,"problems":[]}

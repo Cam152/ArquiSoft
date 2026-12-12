@@ -1,0 +1,20 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:28:49 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+CF1 · Cold Spare de agr-audit-lo con eventos llegando durante la caída.
+
+Pod borrado: agr-audit-lo-5f5b5698fc-wckph  ·  pod nuevo listo: agr-audit-lo-5f5b5698fc-v5mlb  ·  tiempo sin escritor: 11 s
+Eventos publicados mientras no había escritor: 3/3 (esperaron en la cola durable audit.vote-registered)
+Cabeza antes: seq 23, 23 eventos  ·  después: seq 26, 26 eventos
+
+{"event_id":"s5-ff2ur8yz-caida-1","seq":24,"hash":"72efa99f005a08773ecbcc7c4c97a024efc0e48090941ffaf54e19fc18e789da"}
+{"event_id":"s5-ff2ur8yz-caida-2","seq":25,"hash":"547e1c4b28673590827196c1403f1cf2d85b3f384d90e3de750643c714b1920a"}
+{"event_id":"s5-ff2ur8yz-caida-3","seq":26,"hash":"27f413168c2e54ce8940c82791de636a6da0f160e971247baf30cb6d24802e15"}
+
+> agora audit verify (código 0)
+Eventos: 26 (encadenados: 26)
+Último seq: 26
+Último hash: 27f413168c2e54ce8940c82791de636a6da0f160e971247baf30cb6d24802e15
+Verificado: 2026-12-12T04:28:48Z
+Resultado: OK, la cadena de auditoría está intacta.

@@ -387,6 +387,33 @@ services:
 
 
   # ============================================================
+  # INTEROPERABILIDAD - ADAPTADOR, FastAPI (responsable: Camilo)
+  # ============================================================
+  # IO1 (P4). API de resultados para sistemas externos con contrato OpenAPI 3.1
+  # (agr-interop-io/openapi/resultados-v1.yaml), en JSON o CSV. Entra por el
+  # proxy (https://localhost/interop/v1/...) y lee del gateway, como la web.
+  # Sin puertos publicados (S2) y solo en agr-edge-net (S3).
+  agr-interop-io:
+    container_name: agr-interop-io
+    build: ./agr-interop-io
+    environment:
+      GATEWAY_URL: http://agr-gateway-or:8080
+      # Una llave por sistema externo, separadas por comas (mínimo 16 caracteres cada una).
+      INTEROP_API_KEYS: ${INTEROP_API_KEYS:-dev-interop-key-0123456789}
+    depends_on:
+      agr-gateway-or:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8006/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    networks: [agr-edge-net]
+    restart: unless-stopped
+
+
+  # ============================================================
   # PRESENTACIÓN - WEB, Next.js con SSR (responsable: Cristian)
   # ============================================================
   # El servidor de Next.js llama al gateway por agr-edge-net. El navegador entra por
@@ -439,6 +466,8 @@ services:
       agr-web-fr:
         condition: service_healthy
       agr-gateway-or:
+        condition: service_healthy
+      agr-interop-io:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]

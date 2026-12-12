@@ -1,5 +1,6 @@
-# S3 · NetworkPolicies (propuesta de Cristian; responsable de S3: Camilo). Se aplican aparte:
-#   kubectl apply -k k8s/policies/      ·      deshacer: kubectl delete -k k8s/policies/
+# S3 · NetworkPolicies (responsable: Camilo; propuesta inicial de Cristian). Entran con kubectl apply -k k8s/ y se
+# pueden aplicar o quitar aparte:  kubectl apply -k k8s/policies/   ·   kubectl delete -k k8s/policies/
+# Verificación: bash p4/seguridad/s3/verificar-segmentacion-k8s.sh (p4/seguridad/s3/README.md).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

@@ -1,0 +1,39 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:28:09 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+Ataque C: borrar un evento
+Se borra un evento de en medio de la cadena.
+
+--- Documento original en agr-audit-db (seq 21)
+{"_id":"s5-ff2ur8yz-3","event_id":"s5-ff2ur8yz-3","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":21,"prev_hash":"76c5fe24d7c5fa9ad296373b3b5c8c750224f22719e3355505a512118ac002bf","hash":"ef47ec8788bf98794f1be3a7732a639ec6058fdc9f8991e4ceb3264e7b42f2f2"}
+
+--- Ataque (mongosh dentro de agr-audit-db-0, con el usuario de la base)
+printjson(db.events.deleteOne({_id: "s5-ff2ur8yz-3"}));
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+
+--- Documento después del ataque
+null
+
+--- Verificación después del ataque: agora audit verify (código 1)
+Error: la auditoría fue alterada: hay eventos modificados, borrados o insertados fuera del servicio
+Eventos: 22 (encadenados: 22)
+Último seq: 23
+Último hash: 6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6
+Verificado: 2026-12-12T04:28:06Z
+Resultado: ALTERADA, 1 problema(s):
+SEQ  TIPO     EVENTO  DETALLE
+21   borrado  -       Falta el evento seq 21: fue borrado
+command terminated with exit code 1
+
+JSON: Error: la auditoría fue alterada: hay eventos modificados, borrados o insertados fuera del servicio{"valid":false,"total_events":22,"chained_events":22,"head_seq":23,"head_hash":"6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6","known_head_seq":23,"checked_at":"2026-12-12T04:28:05Z","problem_count":1,"problems":[{"kind":"missing","seq":21,"event_id":null,"detail":"Falta el evento seq 21: fue borrado" } ]}command terminated with exit code 1
+
+--- Se restaura el documento y se verifica otra vez (código 0)
+Eventos: 23 (encadenados: 23)
+Último seq: 23
+Último hash: 6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6
+Verificado: 2026-12-12T04:28:09Z
+Resultado: OK, la cadena de auditoría está intacta.

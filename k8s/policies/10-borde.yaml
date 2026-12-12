@@ -1,4 +1,5 @@
-# S2 y S3 · Zona de borde (en el P3: agr-public-net y agr-edge-net). PROPUESTA para revisión de Camilo.
+# S2 y S3 · Zona de borde (en el P3: agr-public-net y agr-edge-net).
+# Propuesta de Cristian, revisada por Camilo (S3) y verificada con p4/seguridad/s3/verificar-segmentacion-k8s.sh.
 #
 #   F1, F2  cliente externo -> agr-proxy-rp           443 (80 solo redirige)
 #   F21     agr-proxy-rp    -> agr-web-fr             3000
@@ -6,6 +7,8 @@
 #   F3      agr-web-fr      -> agr-gateway-or         8080 (SSR)
 #   F4      agr-admin-fr    -> agr-gateway-or         8080 (CLI; pod bajo demanda con la etiqueta app=agr-admin-fr:
 #                                                     kubectl run ... --labels=app=agr-admin-fr)
+#   F23     agr-proxy-rp    -> agr-interop-io         8006 (IO1: /interop/ de los sistemas externos)
+#   F24     agr-interop-io  -> agr-gateway-or         8080 (IO1: el adaptador lee del gateway, como la web)
 #
 # El proxy acepta 443 y 80 desde cualquier origen: con externalTrafficPolicy Local la IP de origen es la del cliente
 # (S4), así que no se puede restringir a las IP de los nodos. Solo puede salir hacia la web y el gateway.
@@ -40,6 +43,13 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    - to:                         # F23
+        - podSelector:
+            matchLabels:
+              app: agr-interop-io
+      ports:
+        - protocol: TCP
+          port: 8006
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -99,7 +109,7 @@ spec:
       app: agr-gateway-or
   policyTypes: ["Ingress"]
   ingress:
-    - from:                       # F22, F3, F4
+    - from:                       # F22, F3, F4, F24
         - podSelector:
             matchLabels:
               app: agr-proxy-rp
@@ -109,6 +119,39 @@ spec:
         - podSelector:
             matchLabels:
               app: agr-admin-fr
+        - podSelector:
+            matchLabels:
+              app: agr-interop-io
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# IO1 · El adaptador de interoperabilidad queda en la zona de borde, como la web: solo lo alcanza el proxy y solo
+# alcanza al gateway. No ve los servicios de lógica, las bases ni el broker, ni sale a internet: un sistema externo
+# que lograra comprometerlo no gana más alcance que el que ya tiene la web.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-interop-io
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-interop-io
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:                       # F23
+        - podSelector:
+            matchLabels:
+              app: agr-proxy-rp
+      ports:
+        - protocol: TCP
+          port: 8006
+  egress:
+    - to:                         # F24
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
       ports:
         - protocol: TCP
           port: 8080
