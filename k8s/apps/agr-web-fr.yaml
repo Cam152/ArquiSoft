@@ -1,7 +1,10 @@
-# agr-web-fr · Web del votante (Next.js con SSR, :3000)
+# agr-web-fr · Web del votante (Next.js con SSR, :3000). Responsable: Cristian.
 # CF1 · Hot Spare: 2 réplicas activas. Sin estado: la sesión viaja en el JWT.
-# CF2 · Service agr-web-fr:3000 (ClusterIP) -> http://agr-web-fr:3000 (lo usa el proxy).
-#       El servidor de Next.js llama al gateway por su nombre de Service (GATEWAY_INTERNAL_URL).
+# CF2 · Service agr-web-fr:3000 (ClusterIP). El proxy lo llama con el nombre completo
+#       agr-web-fr.agora.svc.cluster.local:3000 (el resolver de Nginx no usa dominios de búsqueda) y kube-proxy reparte
+#       las conexiones entre las réplicas. El servidor de Next.js llama al gateway por su nombre de Service
+#       (GATEWAY_INTERNAL_URL); el navegador, por /api en el mismo origen, a través del proxy.
+# S2 · Sin puerto fuera del clúster: solo el proxy la alcanza. Corre sin root y sin capacidades extra.
 apiVersion: v1
 kind: Service
 metadata:
@@ -88,6 +91,15 @@ spec:
             preStop:
               exec:
                 command: ["sh", "-c", "sleep 5"]
+          # S2 · Limit Exposure: ejecución sin privilegios de root.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
           resources:
             requests:
               cpu: 100m

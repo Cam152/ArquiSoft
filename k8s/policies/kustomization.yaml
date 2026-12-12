@@ -1,0 +1,10 @@
+# S3 · NetworkPolicies (propuesta de Cristian; responsable de S3: Camilo). Se aplican aparte:
+#   kubectl apply -k k8s/policies/      ·      deshacer: kubectl delete -k k8s/policies/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - 00-base.yaml
+  - 10-borde.yaml
+  - 20-logica.yaml
+  - 30-datos.yaml

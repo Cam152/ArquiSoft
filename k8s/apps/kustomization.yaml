@@ -1,5 +1,6 @@
 # CF1 (Replication) y CF2 (Service Discovery): Deployments y Services de los componentes de AGORA.
-# agr-proxy-rp (Service LoadBalancer, Secret TLS, resolver) lo escribe Cristian; las bases y el broker, Esteban.
+# agr-proxy-rp (Service LoadBalancer, Service headless del gateway, Secret TLS, resolver) lo escribe Cristian;
+# las bases y el broker, Esteban. El Secret agr-proxy-tls se crea con p4/seguridad/crear-secret-tls.sh.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -12,6 +13,7 @@ resources:
   - agr-audit-lo.yaml
   - agr-gateway-or.yaml
   - agr-web-fr.yaml
+  - agr-proxy-rp.yaml
 
 # Imágenes publicadas por CI en GHCR (.github/workflows/ci.yml). Para fijar una versión reproducible:
 #   kustomize edit set image ghcr.io/cam152/arquisoft/agr-auth-lo=ghcr.io/cam152/arquisoft/agr-auth-lo:sha-<commit completo>
@@ -33,3 +35,5 @@ images:
     newTag: p4-miguel
   - name: ghcr.io/cam152/arquisoft/agr-web-fr
     newTag: p4-miguel
+  - name: ghcr.io/cam152/arquisoft/agr-proxy-rp
+    newTag: main
