@@ -15,14 +15,31 @@
 #   bash p4/cf1/verificar-cf1.sh
 # Variables opcionales: NS (agora), DURATION (40 s de carga por prueba), CURL_IMAGE.
 #
-# El resultado completo queda en p4/cf1/evidencia_cf1.txt y los registros de carga en p4/cf1/carga_*.log.
+# Cada ejecución crea un archivo de evidencia y cuatro logs con una marca UTC única; no reemplaza resultados previos.
 set -uo pipefail
 
 NS="${NS:-agora}"
 DURATION="${DURATION:-40}"
 CURL_IMAGE="${CURL_IMAGE:-curlimages/curl:8.10.1}"
 OUT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec > >(tee "$OUT_DIR/evidencia_cf1.txt") 2>&1
+RUN_STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+RUN_ID="$RUN_STAMP"
+suffix=1
+while :; do
+  collision=0
+  for file in \
+    "$OUT_DIR/evidencia_cf1_${RUN_ID}.txt" \
+    "$OUT_DIR/carga_agr-gateway-or_${RUN_ID}.log" \
+    "$OUT_DIR/carga_agr-election-lo_${RUN_ID}.log" \
+    "$OUT_DIR/carga_agr-web-fr_${RUN_ID}.log" \
+    "$OUT_DIR/carga_agr-results-lo_${RUN_ID}.log"; do
+    if [[ -e "$file" ]]; then collision=1; break; fi
+  done
+  [[ "$collision" -eq 0 ]] && break
+  RUN_ID="${RUN_STAMP}_${suffix}"
+  suffix=$((suffix + 1))
+done
+exec > >(tee "$OUT_DIR/evidencia_cf1_${RUN_ID}.txt") 2>&1
 
 FAIL=0
 k() { kubectl -n "$NS" "$@"; }
@@ -113,7 +130,7 @@ kill_test() { # <deployment> <url de la carga> <réplicas esperadas>
   k delete pod "$pod" --wait=false
   secs="$(wait_ready "$dep" "$want")"
   echo "Tiempo hasta recuperar $want réplica(s) lista(s): ${secs}s"
-  finish_load "load-$dep" "$OUT_DIR/carga_${dep}.log" "$DURATION"
+  finish_load "load-$dep" "$OUT_DIR/carga_${dep}_${RUN_ID}.log" "$DURATION"
   k get pods -l app="$dep" -o wide
   check "$dep recuperó sus $want réplicas" test "$secs" != TIMEOUT
 }

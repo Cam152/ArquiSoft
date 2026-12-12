@@ -252,8 +252,7 @@ jobs:
   # Solo con GITHUB_TOKEN (permiso packages: write en este job); no hay credenciales personales ni secretos.
   # Un único job (un solo check por rama) que construye las 10 imágenes una tras otra: si alguna falla, las demás
   # se intentan igual y al final el job falla listando cuáles.
-  # Corre en cada push a main (en las demás ramas aparece como Skipped, igual que antes) y a mano desde
-  # Actions -> CI/CD -> Run workflow, eligiendo la rama (p4/miguel publica la etiqueta p4-miguel).
+  # Corre en cada push a main o p4/* y a mano desde Actions -> CI/CD -> Run workflow en cualquier rama.
   publish:
     name: Publicar imágenes (GHCR)
     needs:
@@ -267,7 +266,10 @@ jobs:
       - results-service
       - e2e
       - system
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/p4/')))
     runs-on: ubuntu-latest
     permissions:
       contents: read

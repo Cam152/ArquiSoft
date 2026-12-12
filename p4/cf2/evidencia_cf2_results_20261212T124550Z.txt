@@ -1,0 +1,9 @@
+﻿CF2 isolated read-only results check
+UTC: 20261212T124550Z
+API server /readyz: passed
+Existing Pod: agr-web-fr-65945b9744-gnvbf (agr-web-fr, Ready at inspection)
+Command: kubectl -n agora exec agr-web-fr-65945b9744-gnvbf -- node -e fetch('http://agr-gateway-or:8080/results/1')
+GET target: http://agr-gateway-or:8080/results/1
+HTTP response: HTTP 200
+kubectl exec exit code: 0
+Scope: one GET only; no resources changed and no response body retained

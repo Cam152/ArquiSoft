@@ -22,7 +22,14 @@ NS="${NS:-agora}"
 CURL_IMAGE="${CURL_IMAGE:-curlimages/curl:8.10.1}"
 DNS_IMAGE="${DNS_IMAGE:-busybox:1.28}"
 OUT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec > >(tee "$OUT_DIR/evidencia_cf2.txt") 2>&1
+RUN_STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+RUN_ID="$RUN_STAMP"
+suffix=1
+while [[ -e "$OUT_DIR/evidencia_cf2_${RUN_ID}.txt" ]]; do
+  RUN_ID="${RUN_STAMP}_${suffix}"
+  suffix=$((suffix + 1))
+done
+exec > >(tee "$OUT_DIR/evidencia_cf2_${RUN_ID}.txt") 2>&1
 
 FAIL=0
 k() { kubectl -n "$NS" "$@"; }
@@ -67,6 +74,16 @@ incluster() { # <nombre> <imagen> <comando...>
   return "$status"
 }
 http() { incluster "curl-$RANDOM" "$CURL_IMAGE" curl -s --max-time 10 "$@"; }
+http_code() { # <url> -> código HTTP; salida y error diferenciados cuando no hay código
+  local url="$1" output status
+  output="$(http -o /dev/null -w '%{http_code}' "$url" 2>&1)"
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    printf 'SIN_RESPUESTA_HTTP (kubectl exec/curl exit=%s): %s' "$status" "$output"
+    return "$status"
+  fi
+  printf '%s' "$output"
+}
 
 endpoint_ips() { # <service> -> IP de los pods detrás del Service, ordenadas
   k get endpoints "$1" -o jsonpath='{range .subsets[*].addresses[*]}{.ip}{"\n"}{end}' | sort | paste -sd, -
@@ -105,7 +122,7 @@ check "agr-auth-lo resuelve por su nombre corto" bash -c 'echo "$1" | grep -q "^
 
 # ---------------------------------------------------------------------------------------------
 functional_checks() { # imprime una línea OK/FALLA por cada cadena de llamadas
-  local label="$1" body code attempt login_ok=0
+  local label="$1" body code attempt login_ok=0 request_status
 
   # gateway -> agr-auth-lo
   # Reintenta porque Auth puede tardar en estar disponible después del rollout.
@@ -124,16 +141,34 @@ functional_checks() { # imprime una línea OK/FALLA por cada cadena de llamadas
   check "$label: login 1001 (gateway -> agr-auth-lo) devuelve token" test "$login_ok" = 1
 
   # gateway -> agr-election-lo
-  code="$(http -o /dev/null -w '%{http_code}' http://agr-gateway-or:8080/elections)"
-  check "$label: GET /elections (gateway -> agr-election-lo) = 200 ($code)" test "$code" = 200
+  code="$(http_code http://agr-gateway-or:8080/elections)"
+  request_status=$?
+  if [ "$request_status" -eq 0 ]; then
+    check "$label: GET /elections (gateway -> agr-election-lo) = 200 ($code)" test "$code" = 200
+  else
+    echo "$label: GET /elections sin código HTTP; $code"
+    check "$label: GET /elections no obtuvo respuesta HTTP" false
+  fi
 
   # gateway -> agr-results-lo
-  code="$(http -o /dev/null -w '%{http_code}' http://agr-gateway-or:8080/results/1)"
-  check "$label: GET /results/1 (gateway -> agr-results-lo) = 200 ($code)" test "$code" = 200
+  code="$(http_code http://agr-gateway-or:8080/results/1)"
+  request_status=$?
+  if [ "$request_status" -eq 0 ]; then
+    check "$label: GET /results/1 (gateway -> agr-results-lo) = 200 ($code)" test "$code" = 200
+  else
+    echo "$label: GET /results/1 sin código HTTP; $code"
+    check "$label: GET /results/1 no obtuvo respuesta HTTP" false
+  fi
 
   # web -> gateway (SSR)
-  code="$(http -s -o /dev/null -w '%{http_code}' http://agr-web-fr:3000/api/health)"
-  check "$label: GET agr-web-fr /api/health = 200 ($code)" test "$code" = 200
+  code="$(http_code http://agr-web-fr:3000/api/health)"
+  request_status=$?
+  if [ "$request_status" -eq 0 ]; then
+    check "$label: GET agr-web-fr /api/health = 200 ($code)" test "$code" = 200
+  else
+    echo "$label: GET agr-web-fr /api/health sin código HTTP; $code"
+    check "$label: GET agr-web-fr /api/health no obtuvo respuesta HTTP" false
+  fi
 }
 
 say "3. Sistema de punta a punta por nombres DNS (antes del reemplazo)"
