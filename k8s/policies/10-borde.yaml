@@ -1,0 +1,114 @@
+# S2 y S3 · Zona de borde (en el P3: agr-public-net y agr-edge-net). PROPUESTA para revisión de Camilo.
+#
+#   F1, F2  cliente externo -> agr-proxy-rp           443 (80 solo redirige)
+#   F21     agr-proxy-rp    -> agr-web-fr             3000
+#   F22     agr-proxy-rp    -> agr-gateway-or         8080 (también los pods del Service headless de RD1)
+#   F3      agr-web-fr      -> agr-gateway-or         8080 (SSR)
+#   F4      agr-admin-fr    -> agr-gateway-or         8080 (CLI; pod bajo demanda con la etiqueta app=agr-admin-fr:
+#                                                     kubectl run ... --labels=app=agr-admin-fr)
+#
+# El proxy acepta 443 y 80 desde cualquier origen: con externalTrafficPolicy Local la IP de origen es la del cliente
+# (S4), así que no se puede restringir a las IP de los nodos. Solo puede salir hacia la web y el gateway.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-proxy-rp
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-proxy-rp
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - ports:                      # F1, F2: sin "from" = cualquier origen
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 80
+  egress:
+    - to:                         # F21
+        - podSelector:
+            matchLabels:
+              app: agr-web-fr
+      ports:
+        - protocol: TCP
+          port: 3000
+    - to:                         # F22
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-web-fr
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-web-fr
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:                       # F21
+        - podSelector:
+            matchLabels:
+              app: agr-proxy-rp
+      ports:
+        - protocol: TCP
+          port: 3000
+  egress:
+    - to:                         # F3
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# F4: la CLI de administración corre como pod bajo demanda; también la cubre default-deny, así que necesita su salida.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-admin-fr
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-admin-fr
+  policyTypes: ["Egress"]
+  egress:
+    - to:                         # F4
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-gateway-or-ingress
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-gateway-or
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F22, F3, F4
+        - podSelector:
+            matchLabels:
+              app: agr-proxy-rp
+        - podSelector:
+            matchLabels:
+              app: agr-web-fr
+        - podSelector:
+            matchLabels:
+              app: agr-admin-fr
+      ports:
+        - protocol: TCP
+          port: 8080

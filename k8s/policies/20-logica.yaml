@@ -1,0 +1,244 @@
+# S3 · Zona de lógica (en el P3: agr-back-net). PROPUESTA para revisión de Camilo.
+#
+#   F5–F10  agr-gateway-or -> auth 8081, voter 8001, election 8000, vote 8002, results 8004, audit 8005
+#   F11–F16 cada servicio  -> su base (y nada más)
+#   F17–F19 vote, results y audit -> agr-broker-as 5672
+#
+# Los servicios no se llaman entre sí (igual que en el P3): cada uno solo acepta al gateway. Mejora frente al P3: en
+# agr-back-net los seis servicios compartían red y podían conectarse entre ellos (riesgo aceptado en el P3); aquí no.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-gateway-or-egress
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-gateway-or
+  policyTypes: ["Egress"]
+  egress:
+    - to:                         # F5
+        - podSelector:
+            matchLabels:
+              app: agr-auth-lo
+      ports:
+        - protocol: TCP
+          port: 8081
+    - to:                         # F6
+        - podSelector:
+            matchLabels:
+              app: agr-voter-lo
+      ports:
+        - protocol: TCP
+          port: 8001
+    - to:                         # F7
+        - podSelector:
+            matchLabels:
+              app: agr-election-lo
+      ports:
+        - protocol: TCP
+          port: 8000
+    - to:                         # F8
+        - podSelector:
+            matchLabels:
+              app: agr-vote-lo
+      ports:
+        - protocol: TCP
+          port: 8002
+    - to:                         # F9
+        - podSelector:
+            matchLabels:
+              app: agr-results-lo
+      ports:
+        - protocol: TCP
+          port: 8004
+    - to:                         # F10
+        - podSelector:
+            matchLabels:
+              app: agr-audit-lo
+      ports:
+        - protocol: TCP
+          port: 8005
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-auth-lo
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-auth-lo
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:                       # F5
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8081
+  egress:
+    - to:                         # F11
+        - podSelector:
+            matchLabels:
+              app: agr-auth-db
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-voter-lo
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-voter-lo
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:                       # F6
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8001
+  egress:
+    - to:                         # F13
+        - podSelector:
+            matchLabels:
+              app: agr-voters-db
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-election-lo
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-election-lo
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:                       # F7
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:                         # F12
+        - podSelector:
+            matchLabels:
+              app: agr-elections-db
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-vote-lo
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-vote-lo
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:                       # F8
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8002
+  egress:
+    - to:                         # F14
+        - podSelector:
+            matchLabels:
+              app: agr-votes-db
+      ports:
+        - protocol: TCP
+          port: 27017
+    - to:                         # F17
+        - podSelector:
+            matchLabels:
+              app: agr-broker-as
+      ports:
+        - protocol: TCP
+          port: 5672
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-results-lo
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-results-lo
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:                       # F9
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8004
+  egress:
+    - to:                         # F15
+        - podSelector:
+            matchLabels:
+              app: agr-results-db
+      ports:
+        - protocol: TCP
+          port: 6379
+    - to:                         # F18
+        - podSelector:
+            matchLabels:
+              app: agr-broker-as
+      ports:
+        - protocol: TCP
+          port: 5672
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-audit-lo
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-audit-lo
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:                       # F10
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8005
+  egress:
+    - to:                         # F16
+        - podSelector:
+            matchLabels:
+              app: agr-audit-db
+      ports:
+        - protocol: TCP
+          port: 27017
+    - to:                         # F19
+        - podSelector:
+            matchLabels:
+              app: agr-broker-as
+      ports:
+        - protocol: TCP
+          port: 5672
