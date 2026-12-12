@@ -18,18 +18,18 @@ resources:
 # Las ramas p4/* se publican con la etiqueta p4-<nombre> (p4/miguel -> p4-miguel).
 images:
   - name: ghcr.io/cam152/arquisoft/agr-auth-lo
-    newTag: main
+    newTag: p4-miguel
   - name: ghcr.io/cam152/arquisoft/agr-voter-lo
-    newTag: main
+    newTag: p4-miguel
   - name: ghcr.io/cam152/arquisoft/agr-election-lo
-    newTag: main
+    newTag: p4-miguel
   - name: ghcr.io/cam152/arquisoft/agr-vote-lo
-    newTag: main
+    newTag: p4-miguel
   - name: ghcr.io/cam152/arquisoft/agr-results-lo
-    newTag: main
+    newTag: p4-miguel
   - name: ghcr.io/cam152/arquisoft/agr-audit-lo
-    newTag: main
+    newTag: p4-miguel
   - name: ghcr.io/cam152/arquisoft/agr-gateway-or
-    newTag: main
+    newTag: p4-miguel
   - name: ghcr.io/cam152/arquisoft/agr-web-fr
-    newTag: main
+    newTag: p4-miguel

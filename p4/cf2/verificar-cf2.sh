@@ -36,9 +36,35 @@ DEPLOYS=(agr-web-fr agr-gateway-or agr-auth-lo agr-voter-lo agr-election-lo agr-
 
 # Comandos de un solo uso dentro del clúster.
 incluster() { # <nombre> <imagen> <comando...>
-  local name="$1" image="$2"; shift 2
+  local name="$1" image="$2" status
+
+  shift 2
+
+  # Elimina cualquier pod anterior con el mismo nombre.
   k delete pod "$name" --ignore-not-found --wait=true >/dev/null 2>&1
-  k run "$name" --rm -i --restart=Never --quiet --image="$image" --command -- "$@"
+
+  # Crea un pod temporal que permanece activo.
+  k run "$name" \
+    --restart=Never \
+    --image="$image" \
+    --command -- sleep 3600 >/dev/null || return 1
+
+  # Espera a que el pod esté listo.
+  if ! k wait --for=condition=Ready "pod/$name" --timeout=120s >/dev/null; then
+    echo "ERROR: el pod temporal $name no llegó a estar listo."
+    k describe pod "$name"
+    k delete pod "$name" --ignore-not-found --wait=false >/dev/null 2>&1
+    return 1
+  fi
+
+  # Ejecuta el comando y conserva su código de salida.
+  k exec "$name" -- "$@"
+  status=$?
+
+  # Limpia el pod temporal.
+  k delete pod "$name" --ignore-not-found --wait=false >/dev/null 2>&1
+
+  return "$status"
 }
 http() { incluster "curl-$RANDOM" "$CURL_IMAGE" curl -s --max-time 10 "$@"; }
 
@@ -79,18 +105,34 @@ check "agr-auth-lo resuelve por su nombre corto" bash -c 'echo "$1" | grep -q "^
 
 # ---------------------------------------------------------------------------------------------
 functional_checks() { # imprime una línea OK/FALLA por cada cadena de llamadas
-  local label="$1" body code
+  local label="$1" body code attempt login_ok=0
+
   # gateway -> agr-auth-lo
-  body="$(http -X POST -H 'Content-Type: application/json' -d '{"document":"1001","password":"123456"}' http://agr-gateway-or:8080/auth/login)"
-  check "$label: login 1001 (gateway -> agr-auth-lo) devuelve token" bash -c 'echo "$1" | grep -qi token' _ "$body"
+  # Reintenta porque Auth puede tardar en estar disponible después del rollout.
+  for attempt in $(seq 1 12); do
+    body="$(http -X POST -H 'Content-Type: application/json' -d '{"document":"1001","password":"123456"}' http://agr-gateway-or:8080/auth/login 2>/dev/null || true)"
+
+    if echo "$body" | grep -qi 'access_token'; then
+      login_ok=1
+      break
+    fi
+
+    echo "Intento $attempt/12 de login sin token; esperando 5 segundos..."
+    sleep 5
+  done
+
+  check "$label: login 1001 (gateway -> agr-auth-lo) devuelve token" test "$login_ok" = 1
+
   # gateway -> agr-election-lo
   code="$(http -o /dev/null -w '%{http_code}' http://agr-gateway-or:8080/elections)"
   check "$label: GET /elections (gateway -> agr-election-lo) = 200 ($code)" test "$code" = 200
+
   # gateway -> agr-results-lo
   code="$(http -o /dev/null -w '%{http_code}' http://agr-gateway-or:8080/results/1)"
   check "$label: GET /results/1 (gateway -> agr-results-lo) = 200 ($code)" test "$code" = 200
+
   # web -> gateway (SSR)
-  code="$(http -o /dev/null -w '%{http_code}' http://agr-web-fr:3000/api/health)"
+  code="$(http -s -o /dev/null -w '%{http_code}' http://agr-web-fr:3000/api/health)"
   check "$label: GET agr-web-fr /api/health = 200 ($code)" test "$code" = 200
 }
 

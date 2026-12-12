@@ -1,0 +1,134 @@
+CF1 · Replication · 2026-12-12T01:42:20Z · namespace=agora
+Client Version: v1.36.1
+Kustomize Version: v5.8.1
+Server Version: v1.35.5+k3s1
+
+== 1. Réplicas de los Deployments ==
+NAME              READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS        IMAGES                                               SELECTOR
+agr-audit-lo      1/1     1            1           159m   agr-audit-lo      ghcr.io/cam152/arquisoft/agr-audit-lo:p4-miguel      app=agr-audit-lo
+agr-auth-lo       2/2     2            2           159m   agr-auth-lo       ghcr.io/cam152/arquisoft/agr-auth-lo:p4-miguel       app=agr-auth-lo
+agr-election-lo   2/2     2            2           159m   agr-election-lo   ghcr.io/cam152/arquisoft/agr-election-lo:p4-miguel   app=agr-election-lo
+agr-gateway-or    2/2     2            2           159m   agr-gateway-or    ghcr.io/cam152/arquisoft/agr-gateway-or:p4-miguel    app=agr-gateway-or
+agr-results-lo    1/1     1            1           159m   agr-results-lo    ghcr.io/cam152/arquisoft/agr-results-lo:p4-miguel    app=agr-results-lo
+agr-vote-lo       2/2     2            2           159m   agr-vote-lo       ghcr.io/cam152/arquisoft/agr-vote-lo:p4-miguel       app=agr-vote-lo
+agr-voter-lo      2/2     2            2           159m   agr-voter-lo      ghcr.io/cam152/arquisoft/agr-voter-lo:p4-miguel      app=agr-voter-lo
+agr-web-fr        2/2     2            2           159m   agr-web-fr        ghcr.io/cam152/arquisoft/agr-web-fr:p4-miguel        app=agr-web-fr
+OK     agr-web-fr: 2 réplicas (mínimo 2, Hot Spare) y 2 listas
+OK     agr-auth-lo: 2 réplicas (mínimo 2, Hot Spare) y 2 listas
+OK     agr-election-lo: 2 réplicas (mínimo 2, Hot Spare) y 2 listas
+OK     agr-gateway-or: 2 réplicas (mínimo 2, Hot Spare) y 2 listas
+OK     agr-voter-lo: 2 réplicas (mínimo 2, Hot Spare) y 2 listas
+OK     agr-vote-lo: 2 réplicas (mínimo 2, Hot Spare) y 2 listas
+OK     agr-results-lo: exactamente 1 réplica (1) y estrategia Recreate (Recreate)
+OK     agr-audit-lo: exactamente 1 réplica (1) y estrategia Recreate (Recreate)
+
+== 2. Bases y broker: una sola réplica (no se replican como servicios sin estado) ==
+NOMBRE             REPLICAS
+agr-audit-db       1
+agr-auth-db        1
+agr-broker-as      1
+agr-elections-db   1
+agr-results-db     1
+agr-voters-db      1
+agr-votes-db       1
+OK     StatefulSet agr-audit-db con 1 réplica
+OK     StatefulSet agr-auth-db con 1 réplica
+OK     StatefulSet agr-broker-as con 1 réplica
+OK     StatefulSet agr-elections-db con 1 réplica
+OK     StatefulSet agr-results-db con 1 réplica
+OK     StatefulSet agr-voters-db con 1 réplica
+OK     StatefulSet agr-votes-db con 1 réplica
+
+== 3. Reparto entre nodos (podAntiAffinity) ==
+NAME                 STATUS   ROLES           AGE    VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION                      CONTAINER-RUNTIME
+k3d-agora-agent-0    Ready    <none>          162m   v1.35.5+k3s1   172.29.0.5    <none>        K3s v1.35.5+k3s1   6.18.40.1-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+k3d-agora-agent-1    Ready    <none>          162m   v1.35.5+k3s1   172.29.0.4    <none>        K3s v1.35.5+k3s1   6.18.40.1-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+k3d-agora-server-0   Ready    control-plane   162m   v1.35.5+k3s1   172.29.0.3    <none>        K3s v1.35.5+k3s1   6.18.40.1-microsoft-standard-WSL2   containerd://2.2.3-k3s1
+NAME                               READY   STATUS    RESTARTS         AGE   IP           NODE                 NOMINATED NODE   READINESS GATES
+agr-audit-lo-7468d44487-dwlsk      1/1     Running   10 (7m55s ago)   26m   10.42.2.39   k3d-agora-agent-1    <none>           <none>
+agr-auth-lo-64467bf85-2shhx        1/1     Running   0                26m   10.42.1.25   k3d-agora-agent-0    <none>           <none>
+agr-auth-lo-64467bf85-sjtnd        1/1     Running   0                23m   10.42.2.44   k3d-agora-agent-1    <none>           <none>
+agr-election-lo-7fdb6d747f-lzq4l   1/1     Running   0                26m   10.42.1.26   k3d-agora-agent-0    <none>           <none>
+agr-election-lo-7fdb6d747f-mbp7r   1/1     Running   0                24m   10.42.2.43   k3d-agora-agent-1    <none>           <none>
+agr-gateway-or-7d855ff5d4-bmnbf    1/1     Running   0                26m   10.42.2.40   k3d-agora-agent-1    <none>           <none>
+agr-gateway-or-7d855ff5d4-ztsm2    1/1     Running   0                26m   10.42.0.13   k3d-agora-server-0   <none>           <none>
+agr-results-lo-5d659887d7-t6v2b    1/1     Running   0                26m   10.42.2.38   k3d-agora-agent-1    <none>           <none>
+agr-vote-lo-58464b4998-cr56x       1/1     Running   0                25m   10.42.2.42   k3d-agora-agent-1    <none>           <none>
+agr-vote-lo-58464b4998-h5hmb       1/1     Running   0                26m   10.42.0.14   k3d-agora-server-0   <none>           <none>
+agr-voter-lo-848cb85864-9jcmz      1/1     Running   0                24m   10.42.0.15   k3d-agora-server-0   <none>           <none>
+agr-voter-lo-848cb85864-q6pb7      1/1     Running   0                26m   10.42.2.37   k3d-agora-agent-1    <none>           <none>
+agr-web-fr-7cdb76f66f-8g59x        1/1     Running   0                26m   10.42.0.12   k3d-agora-server-0   <none>           <none>
+agr-web-fr-7cdb76f66f-jsgqk        1/1     Running   0                26m   10.42.2.41   k3d-agora-agent-1    <none>           <none>
+OK     agr-web-fr: réplicas en 2 nodos distintos (clúster de 3 nodos)
+OK     agr-auth-lo: réplicas en 2 nodos distintos (clúster de 3 nodos)
+OK     agr-election-lo: réplicas en 2 nodos distintos (clúster de 3 nodos)
+OK     agr-gateway-or: réplicas en 2 nodos distintos (clúster de 3 nodos)
+OK     agr-voter-lo: réplicas en 2 nodos distintos (clúster de 3 nodos)
+OK     agr-vote-lo: réplicas en 2 nodos distintos (clúster de 3 nodos)
+
+== 4. Eliminar un pod de agr-gateway-or (agr-gateway-or-7d855ff5d4-bmnbf) con carga sobre http://agr-gateway-or:8080/elections ==
+01:42:41 kubectl delete pod agr-gateway-or-7d855ff5d4-bmnbf
+pod "agr-gateway-or-7d855ff5d4-bmnbf" deleted from agora namespace
+Tiempo hasta recuperar 2 réplica(s) lista(s): 10s
+Peticiones: 290 · 200: 290 · con error: 0 · tasa de error: 0.00%
+Códigos recibidos (código cantidad):
+  200 290
+NAME                              READY   STATUS    RESTARTS   AGE   IP           NODE                 NOMINATED NODE   READINESS GATES
+agr-gateway-or-7d855ff5d4-l4r2h   1/1     Running   0          34s   10.42.1.28   k3d-agora-agent-0    <none>           <none>
+agr-gateway-or-7d855ff5d4-ztsm2   1/1     Running   0          27m   10.42.0.13   k3d-agora-server-0   <none>           <none>
+OK     agr-gateway-or recuperó sus 2 réplicas
+
+== 4. Eliminar un pod de agr-election-lo (agr-election-lo-7fdb6d747f-lzq4l) con carga sobre http://agr-gateway-or:8080/elections ==
+01:43:28 kubectl delete pod agr-election-lo-7fdb6d747f-lzq4l
+pod "agr-election-lo-7fdb6d747f-lzq4l" deleted from agora namespace
+Tiempo hasta recuperar 2 réplica(s) lista(s): 16s
+Peticiones: 267 · 200: 267 · con error: 0 · tasa de error: 0.00%
+Códigos recibidos (código cantidad):
+  200 267
+NAME                               READY   STATUS    RESTARTS   AGE   IP           NODE                 NOMINATED NODE   READINESS GATES
+agr-election-lo-7fdb6d747f-kzx92   1/1     Running   0          33s   10.42.0.27   k3d-agora-server-0   <none>           <none>
+agr-election-lo-7fdb6d747f-mbp7r   1/1     Running   0          26m   10.42.2.43   k3d-agora-agent-1    <none>           <none>
+OK     agr-election-lo recuperó sus 2 réplicas
+
+== 4. Eliminar un pod de agr-web-fr (agr-web-fr-7cdb76f66f-8g59x) con carga sobre http://agr-web-fr:3000/api/health ==
+01:44:13 kubectl delete pod agr-web-fr-7cdb76f66f-8g59x
+pod "agr-web-fr-7cdb76f66f-8g59x" deleted from agora namespace
+Tiempo hasta recuperar 2 réplica(s) lista(s): 14s
+Peticiones: 311 · 200: 311 · con error: 0 · tasa de error: 0.00%
+Códigos recibidos (código cantidad):
+  200 311
+NAME                          READY   STATUS    RESTARTS   AGE   IP           NODE                NOMINATED NODE   READINESS GATES
+agr-web-fr-7cdb76f66f-jsgqk   1/1     Running   0          28m   10.42.2.41   k3d-agora-agent-1   <none>           <none>
+agr-web-fr-7cdb76f66f-tkzdz   1/1     Running   0          33s   10.42.1.29   k3d-agora-agent-0   <none>           <none>
+OK     agr-web-fr recuperó sus 2 réplicas
+
+== 5a. Cold Spare / una réplica: agr-results-lo (se reemplaza; mientras tanto no hay resultados) ==
+
+== 4. Eliminar un pod de agr-results-lo (agr-results-lo-5d659887d7-t6v2b) con carga sobre http://agr-gateway-or:8080/results/1 ==
+01:44:58 kubectl delete pod agr-results-lo-5d659887d7-t6v2b
+pod "agr-results-lo-5d659887d7-t6v2b" deleted from agora namespace
+Tiempo hasta recuperar 1 réplica(s) lista(s): 13s
+Peticiones: 213 · 200: 177 · con error: 36 · tasa de error: 16.90%
+Códigos recibidos (código cantidad):
+  000 1
+  200 177
+  502 8
+  503 27
+NAME                              READY   STATUS    RESTARTS   AGE   IP           NODE                 NOMINATED NODE   READINESS GATES
+agr-results-lo-5d659887d7-gmqxb   1/1     Running   0          34s   10.42.0.30   k3d-agora-server-0   <none>           <none>
+OK     agr-results-lo recuperó sus 1 réplicas
+
+== 5b. Cold Spare: agr-audit-lo (un solo escritor; Kubernetes crea el pod de reemplazo) ==
+Cadena antes:
+{"valid":true,"total_events":0,"chained_events":0,"head_seq":0,"head_hash":null,"known_head_seq":null,"checked_at":"2026-12-12T01:45:34Z","problem_count":0,"problems":[]}
+01:45:36 kubectl delete pod agr-audit-lo-7468d44487-dwlsk
+pod "agr-audit-lo-7468d44487-dwlsk" deleted from agora namespace
+Tiempo hasta recuperar agr-audit-lo: 32s
+OK     agr-audit-lo recuperado
+Réplicas de agr-audit-lo tras la recuperación (debe ser 1):
+1
+Cadena después:
+{"valid":true,"total_events":0,"chained_events":0,"head_seq":0,"head_hash":null,"known_head_seq":null,"checked_at":"2026-12-12T01:46:10Z","problem_count":0,"problems":[]}
+
+== Resumen ==
+Todas las comprobaciones pasaron.
