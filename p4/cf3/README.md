@@ -44,7 +44,7 @@ El resultado permite comprobar el estado de los nodos, sus direcciones IP, el si
 
 **Evidencia 1. Estado de los dos nodos del clúster.**
 
-![Evidencia 1 – Clúster de dos nodos](capturas/01-cluster-nodos.png)
+![Evidencia 1 – Clúster de dos nodos](capturas/capturas01-cluster-nodos.png)
 
 ### 3.2. Verificación de StatefulSets y almacenamiento persistente
 
@@ -63,7 +63,7 @@ El primer comando permite observar el estado de los StatefulSets y la cantidad d
 
 **Evidencia 2. Estado de StatefulSets y PersistentVolumeClaims.**
 
-![Evidencia 2 – StatefulSets y PVC](capturas/02-statefulsets-pvc.png)
+![Evidencia 2 – StatefulSets y PVC](capturas/capturas02-statefulsets-pvc.png)
 
 ### 3.3. Comunicación entre Pods ubicados en diferentes nodos
 
@@ -84,7 +84,7 @@ El primer comando permite identificar la ubicación de los Pods dentro del clús
 
 **Evidencia 3. Comunicación entre Pods de diferentes nodos.**
 
-![Evidencia 3 – Comunicación entre nodos](p4/cf3/capturas/03-comunicacion-nodos.png)
+![Evidencia 3 – Comunicación entre nodos](capturas/capturas03-comunicacion-nodos.png)
 
 ## 4. Estado de las pruebas
 
