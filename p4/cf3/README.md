@@ -84,7 +84,7 @@ El primer comando permite identificar la ubicación de los Pods dentro del clús
 
 **Evidencia 3. Comunicación entre Pods de diferentes nodos.**
 
-![Evidencia 3 – Comunicación entre nodos](capturas/03-comunicacion-nodos.png)
+![Evidencia 3 – Comunicación entre nodos](p4/cf3/capturas/03-comunicacion-nodos.png)
 
 ## 4. Estado de las pruebas
 
