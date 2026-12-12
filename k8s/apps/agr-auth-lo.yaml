@@ -1,0 +1,130 @@
+# agr-auth-lo · Autenticación (Spring Boot, :8081)
+# CF1 · Hot Spare: 2 réplicas activas. No guarda estado de sesión (JWT) ni de bloqueo de cuentas:
+# los intentos fallidos viven en agr-auth-db, así que cualquier réplica ve el mismo estado.
+# Todas las réplicas comparten JWT_SECRET (Secret agora-credentials).
+# CF2 · Service agr-auth-lo:8081 (ClusterIP) -> http://agr-auth-lo:8081
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-auth-lo
+  namespace: agora
+  labels:
+    app: agr-auth-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-auth-lo
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agr-auth-lo
+  namespace: agora
+  labels:
+    app: agr-auth-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: agr-auth-lo
+  template:
+    metadata:
+      labels:
+        app: agr-auth-lo
+        app.kubernetes.io/part-of: agora
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: agr-auth-lo
+      containers:
+        - name: agr-auth-lo
+          image: ghcr.io/cam152/arquisoft/agr-auth-lo:main
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8081
+          env:
+            - name: AUTH_DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: agora-config
+                  key: AUTH_DB_NAME
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://agr-auth-db:5432/$(AUTH_DB_NAME)
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: AUTH_DB_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: AUTH_DB_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: JWT_SECRET
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=70
+          # Spring Boot tarda en arrancar: el startupProbe da hasta 150 s antes de que actúen los otros dos.
+          startupProbe:
+            httpGet:
+              path: /auth/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /auth/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /auth/health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              memory: 768Mi
+---
+# Al menos una réplica en pie durante un drenaje voluntario de nodo.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: agr-auth-lo
+  namespace: agora
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: agr-auth-lo

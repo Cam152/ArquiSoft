@@ -1,0 +1,138 @@
+# agr-election-lo · Elecciones y candidatos (FastAPI, :8000)
+# CF1 · Hot Spare: 2 réplicas activas (RD1 muestra que es el cuello de botella del sistema).
+# Sin estado propio: todo está en agr-elections-db. El arranque toma un candado asesor de PostgreSQL
+# (main.py), así que dos réplicas no crean tablas ni siembran datos a la vez.
+# CF2 · Service agr-election-lo:8000 (ClusterIP) -> http://agr-election-lo:8000
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-election-lo
+  namespace: agora
+  labels:
+    app: agr-election-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-election-lo
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agr-election-lo
+  namespace: agora
+  labels:
+    app: agr-election-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: agr-election-lo
+  template:
+    metadata:
+      labels:
+        app: agr-election-lo
+        app.kubernetes.io/part-of: agora
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: agr-election-lo
+      containers:
+        - name: agr-election-lo
+          image: ghcr.io/cam152/arquisoft/agr-election-lo:main
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: ELECTIONS_DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: agora-config
+                  key: ELECTIONS_DB_NAME
+            - name: ELECTIONS_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: ELECTIONS_DB_USER
+            - name: ELECTIONS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: ELECTIONS_DB_PASSWORD
+            - name: DATABASE_URL
+              value: postgresql+psycopg2://$(ELECTIONS_DB_USER):$(ELECTIONS_DB_PASSWORD)@agr-elections-db:5432/$(ELECTIONS_DB_NAME)
+            - name: ADMIN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: ADMIN_API_KEY
+            - name: CORS_ORIGINS
+              value: https://localhost
+            - name: SEED_DATA
+              valueFrom:
+                configMapKeyRef:
+                  name: agora-config
+                  key: SEED_DATA
+            # Cuatro workers por pod usan hasta 80 conexiones a PostgreSQL; con dos pods quedan 160.
+            # Dos workers por pod dejan un máximo de 80 en total (límite por defecto de PostgreSQL: 100).
+            - name: UVICORN_WORKERS
+              value: "2"
+          # El puerto solo se abre cuando el arranque (espera de la BD, tablas, datos) termina.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          # /health consulta la BD: si la BD cae, el pod sale del Service pero NO se reinicia.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          # Reiniciar el pod no arregla una BD caída; la liveness solo comprueba que el proceso escuche.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: agr-election-lo
+  namespace: agora
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: agr-election-lo

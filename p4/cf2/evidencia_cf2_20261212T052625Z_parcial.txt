@@ -1,0 +1,236 @@
+CF2 · Service Discovery · 2026-12-12T05:26:25Z · namespace=agora
+
+== 1. Services, selectores, puertos y endpoints ==
+NOMBRE                    TIPO        CLUSTER-IP      PUERTOS      SELECTOR
+agr-audit-db              ClusterIP   None            27017        map[app:agr-audit-db]
+agr-audit-lo              ClusterIP   10.43.85.176    8005         map[app:agr-audit-lo]
+agr-auth-db               ClusterIP   None            5432         map[app:agr-auth-db]
+agr-auth-lo               ClusterIP   10.43.51.53     8081         map[app:agr-auth-lo]
+agr-broker-as             ClusterIP   10.43.181.71    5672,15672   map[app:agr-broker-as]
+agr-broker-as-headless    ClusterIP   None            5672,15672   map[app:agr-broker-as]
+agr-election-lo           ClusterIP   10.43.136.36    8000         map[app:agr-election-lo]
+agr-elections-db          ClusterIP   None            5432         map[app:agr-elections-db]
+agr-gateway-or            ClusterIP   10.43.203.169   8080         map[app:agr-gateway-or]
+agr-gateway-or-headless   ClusterIP   None            8080         map[app:agr-gateway-or]
+agr-proxy-rp              ClusterIP   10.43.36.37     443,80       map[app:agr-proxy-rp]
+agr-results-db            ClusterIP   None            6379         map[app:agr-results-db]
+agr-results-lo            ClusterIP   10.43.48.145    8004         map[app:agr-results-lo]
+agr-vote-lo               ClusterIP   10.43.193.158   8002         map[app:agr-vote-lo]
+agr-voter-lo              ClusterIP   10.43.11.204    8001         map[app:agr-voter-lo]
+agr-voters-db             ClusterIP   None            5432         map[app:agr-voters-db]
+agr-votes-db              ClusterIP   None            27017        map[app:agr-votes-db]
+agr-web-fr                ClusterIP   10.43.32.213    3000         map[app:agr-web-fr]
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+NAME                      ENDPOINTS                                                AGE
+agr-audit-db              10.42.1.18:27017                                         6h23m
+agr-audit-lo              10.42.2.160:8005                                         6h23m
+agr-auth-db               10.42.1.16:5432                                          6h23m
+agr-auth-lo               10.42.1.43:8081,10.42.2.148:8081                         6h23m
+agr-broker-as             10.42.1.19:5672,10.42.1.19:15672                         6h23m
+agr-broker-as-headless    10.42.1.19:5672,10.42.1.19:15672                         6h23m
+agr-election-lo           10.42.0.80:8000,10.42.1.46:8000                          6h23m
+agr-elections-db          10.42.1.20:5432                                          6h23m
+agr-gateway-or            10.42.0.90:8080,10.42.2.146:8080                         6h23m
+agr-gateway-or-headless   10.42.0.90:8080,10.42.2.146:8080                         78m
+agr-proxy-rp              10.42.0.88:80,10.42.1.45:80,10.42.0.88:443 + 1 more...   78m
+agr-results-db            10.42.1.22:6379                                          6h23m
+agr-results-lo            10.42.2.158:8004                                         6h23m
+agr-vote-lo               10.42.0.77:8002,10.42.2.147:8002                         6h23m
+agr-voter-lo              10.42.0.81:8001,10.42.2.143:8001                         6h23m
+agr-voters-db             10.42.1.23:5432                                          6h23m
+agr-votes-db              10.42.1.21:27017                                         6h23m
+agr-web-fr                10.42.0.79:3000,10.42.2.156:3000                         6h23m
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-web-fr con endpoints listos (10.42.0.79,10.42.2.156)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-gateway-or con endpoints listos (10.42.0.90,10.42.2.146)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-auth-lo con endpoints listos (10.42.1.43,10.42.2.148)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-voter-lo con endpoints listos (10.42.0.81,10.42.2.143)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-election-lo con endpoints listos (10.42.0.80,10.42.1.46)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-vote-lo con endpoints listos (10.42.0.77,10.42.2.147)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-results-lo con endpoints listos (10.42.2.158)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-audit-lo con endpoints listos (10.42.2.160)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-auth-db con endpoints listos (10.42.1.16)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-elections-db con endpoints listos (10.42.1.20)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-voters-db con endpoints listos (10.42.1.23)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-votes-db con endpoints listos (10.42.1.21)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-audit-db con endpoints listos (10.42.1.18)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-results-db con endpoints listos (10.42.1.22)
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+OK     Service agr-broker-as con endpoints listos (10.42.1.19)
+OK     Service agr-web-fr expone el puerto 3000
+OK     Service agr-gateway-or expone el puerto 8080
+OK     Service agr-auth-lo expone el puerto 8081
+OK     Service agr-voter-lo expone el puerto 8001
+OK     Service agr-election-lo expone el puerto 8000
+OK     Service agr-vote-lo expone el puerto 8002
+OK     Service agr-results-lo expone el puerto 8004
+Unable to connect to the server: net/http: TLS handshake timeout
+FALLA  Service agr-audit-lo expone el puerto 8005
+
+== 2. CoreDNS y resolución de nombres ==
+NAME                      READY   STATUS    RESTARTS   AGE     IP          NODE                 NOMINATED NODE   READINESS GATES
+coredns-8db54c48d-p79hw   1/1     Running   0          6h27m   10.42.0.2   k3d-agora-server-0   <none>           <none>
+OK     CoreDNS con pods en ejecución
+--- nslookup agr-web-fr.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-web-fr.agora.svc.cluster.local
+Address 1: 10.43.32.213 agr-web-fr.agora.svc.cluster.local
+OK     agr-web-fr resuelve por su nombre completo
+--- nslookup agr-gateway-or.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-gateway-or.agora.svc.cluster.local
+Address 1: 10.43.203.169 agr-gateway-or.agora.svc.cluster.local
+OK     agr-gateway-or resuelve por su nombre completo
+--- nslookup agr-auth-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-auth-lo.agora.svc.cluster.local
+Address 1: 10.43.51.53 agr-auth-lo.agora.svc.cluster.local
+OK     agr-auth-lo resuelve por su nombre completo
+--- nslookup agr-voter-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-voter-lo.agora.svc.cluster.local
+Address 1: 10.43.11.204 agr-voter-lo.agora.svc.cluster.local
+OK     agr-voter-lo resuelve por su nombre completo
+--- nslookup agr-election-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-election-lo.agora.svc.cluster.local
+Address 1: 10.43.136.36 agr-election-lo.agora.svc.cluster.local
+OK     agr-election-lo resuelve por su nombre completo
+--- nslookup agr-vote-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-vote-lo.agora.svc.cluster.local
+Address 1: 10.43.193.158 agr-vote-lo.agora.svc.cluster.local
+OK     agr-vote-lo resuelve por su nombre completo
+--- nslookup agr-results-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-results-lo.agora.svc.cluster.local
+Address 1: 10.43.48.145 agr-results-lo.agora.svc.cluster.local
+OK     agr-results-lo resuelve por su nombre completo
+--- nslookup agr-audit-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-audit-lo.agora.svc.cluster.local
+Address 1: 10.43.85.176 agr-audit-lo.agora.svc.cluster.local
+OK     agr-audit-lo resuelve por su nombre completo
+--- nslookup agr-auth-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-auth-db.agora.svc.cluster.local
+Address 1: 10.42.1.16 agr-auth-db-0.agr-auth-db.agora.svc.cluster.local
+OK     agr-auth-db resuelve por su nombre completo
+--- nslookup agr-elections-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-elections-db.agora.svc.cluster.local
+Address 1: 10.42.1.20 agr-elections-db-0.agr-elections-db.agora.svc.cluster.local
+OK     agr-elections-db resuelve por su nombre completo
+--- nslookup agr-voters-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-voters-db.agora.svc.cluster.local
+Address 1: 10.42.1.23 agr-voters-db-0.agr-voters-db.agora.svc.cluster.local
+OK     agr-voters-db resuelve por su nombre completo
+--- nslookup agr-votes-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-votes-db.agora.svc.cluster.local
+Address 1: 10.42.1.21 agr-votes-db-0.agr-votes-db.agora.svc.cluster.local
+OK     agr-votes-db resuelve por su nombre completo
+--- nslookup agr-audit-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-audit-db.agora.svc.cluster.local
+Address 1: 10.42.1.18 agr-audit-db-0.agr-audit-db.agora.svc.cluster.local
+OK     agr-audit-db resuelve por su nombre completo
+--- nslookup agr-results-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-results-db.agora.svc.cluster.local
+Address 1: 10.42.1.22 agr-results-db-0.agr-results-db.agora.svc.cluster.local
+OK     agr-results-db resuelve por su nombre completo
+--- nslookup agr-broker-as.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-broker-as.agora.svc.cluster.local
+Address 1: 10.43.181.71 agr-broker-as.agora.svc.cluster.local
+OK     agr-broker-as resuelve por su nombre completo
+--- nombre corto (desde un pod del mismo namespace, como lo usa el gateway)
+Unable to connect to the server: net/http: TLS handshake timeout
+FALLA  agr-auth-lo resuelve por su nombre corto
+
+== 3. Sistema de punta a punta por nombres DNS (antes del reemplazo) ==
+OK     antes: login 1001 (gateway -> agr-auth-lo) devuelve token
+OK     antes: GET /elections (gateway -> agr-election-lo) = 200 (200)
+OK     antes: GET /results/1 (gateway -> agr-results-lo) = 200 (200)
+OK     antes: GET agr-web-fr /api/health = 200 (200)
+
+== 4. Reemplazo de todos los pods: cambian las IP, no los nombres ==
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+ANTES  agr-web-fr  pods=agr-web-fr-659d678d9b-7frvn,agr-web-fr-659d678d9b-trrfd  endpoints=10.42.0.79,10.42.2.156  clusterIP=10.43.32.213
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+ANTES  agr-gateway-or  pods=agr-gateway-or-6769cc759f-fc4kd,agr-gateway-or-6769cc759f-tzfpw  endpoints=10.42.0.90,10.42.2.146  clusterIP=10.43.203.169
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+ANTES  agr-auth-lo  pods=agr-auth-lo-7b76f5d8b8-4q866,agr-auth-lo-7b76f5d8b8-stlrw  endpoints=10.42.1.43,10.42.2.148  clusterIP=10.43.51.53
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+ANTES  agr-voter-lo  pods=agr-voter-lo-69ffcdb94c-jqrvx,agr-voter-lo-69ffcdb94c-rpx9f  endpoints=10.42.0.81,10.42.2.143  clusterIP=10.43.11.204
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+ANTES  agr-election-lo  pods=agr-election-lo-77bfbfb86-jt998,agr-election-lo-77bfbfb86-wfvph  endpoints=10.42.0.80,10.42.1.46  clusterIP=10.43.136.36
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+ANTES  agr-vote-lo  pods=agr-vote-lo-5c9cfb75d8-ghj52,agr-vote-lo-5c9cfb75d8-x5ftk  endpoints=10.42.0.77,10.42.2.147  clusterIP=10.43.193.158
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+ANTES  agr-results-lo  pods=agr-results-lo-6b99774ff6-xbtwp  endpoints=10.42.2.158  clusterIP=10.43.48.145
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+ANTES  agr-audit-lo  pods=agr-audit-lo-74758f7886-8tjxn  endpoints=10.42.2.160  clusterIP=10.43.85.176
+Waiting for deployment "agr-web-fr" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-web-fr" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-web-fr" rollout to finish: 1 out of 2 new replicas have been updated...
+error: timed out waiting for the condition
+deployment "agr-gateway-or" successfully rolled out
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 old replicas are pending termination...
+error: timed out waiting for the condition
+E1212 06:17:38.927494   61320 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:54354/api?timeout=32s\": net/http: TLS handshake timeout"
+E1212 06:17:48.967068   61320 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:54354/api?timeout=32s\": net/http: TLS handshake timeout"
+E1212 06:17:58.972499   61320 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:54354/api?timeout=32s\": net/http: TLS handshake timeout"
+E1212 06:18:08.973898   61320 memcache.go:265] "Unhandled Error" err="couldn't get current server API group list: Get \"https://0.0.0.0:54354/api?timeout=32s\": net/http: TLS handshake timeout"
+Unable to connect to the server: net/http: TLS handshake timeout

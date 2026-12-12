@@ -91,8 +91,7 @@ spec:
             preStop:
               exec:
                 command: ["sh", "-c", "sleep 5"]
-          # S2 · Limit Exposure: la imagen ya corre como el usuario node (UID 1000 en node:22-alpine). runAsUser va
-          # numérico porque, con runAsNonRoot, el kubelet no puede comprobar un usuario por nombre.
+          # S2 · Limit Exposure: ejecución sin privilegios de root.
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000

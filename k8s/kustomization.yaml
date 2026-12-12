@@ -9,3 +9,6 @@ resources:
   - data/mongo.yaml
   - data/redis.yaml
   - data/rabbitmq.yaml
+
+  # CF1 y CF2 (Miguel): Deployments y Services de los componentes
+  - apps

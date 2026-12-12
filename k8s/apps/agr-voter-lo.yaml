@@ -1,0 +1,127 @@
+# agr-voter-lo · Participación (Spring Boot, :8001)
+# CF1 · Hot Spare: 2 réplicas activas. Sin estado propio: la participación está en agr-voters-db
+# y la llave (voter_id, election_id) hace que el segundo intento falle igual en cualquier réplica (409).
+# CF2 · Service agr-voter-lo:8001 (ClusterIP) -> http://agr-voter-lo:8001
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-voter-lo
+  namespace: agora
+  labels:
+    app: agr-voter-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-voter-lo
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agr-voter-lo
+  namespace: agora
+  labels:
+    app: agr-voter-lo
+    app.kubernetes.io/part-of: agora
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: agr-voter-lo
+  template:
+    metadata:
+      labels:
+        app: agr-voter-lo
+        app.kubernetes.io/part-of: agora
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: agr-voter-lo
+      containers:
+        - name: agr-voter-lo
+          image: ghcr.io/cam152/arquisoft/agr-voter-lo:main
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8001
+          env:
+            - name: VOTERS_DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: agora-config
+                  key: VOTERS_DB_NAME
+            - name: DB_URL
+              value: jdbc:postgresql://agr-voters-db:5432/$(VOTERS_DB_NAME)
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: VOTERS_DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: VOTERS_DB_PASSWORD
+            - name: SERVICE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: SERVICE_API_KEY
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=70
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 5"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              memory: 768Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: agr-voter-lo
+  namespace: agora
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: agr-voter-lo
