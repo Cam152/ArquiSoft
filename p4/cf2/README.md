@@ -4,8 +4,9 @@ Responsable: Miguel. Manifiestos: [`k8s/apps/`](../../k8s/apps/) (Services y var
 [`k8s/data/`](../../k8s/data/) (Services de las bases y del broker, de Esteban). Verificación:
 [`verificar-cf2.sh`](verificar-cf2.sh).
 
-> **Estado de la evidencia.** Los manifiestos y el script están escritos y revisados a mano, pero **todavía no se han
-> aplicado ni ejecutado en un clúster**: no hay `evidencia_cf2.txt` ni resultados medidos.
+> **Estado de la evidencia.** Ejecutado el 2026-12-12 (02:19 UTC, según la primera línea de `evidencia_cf2.txt`) en un clúster **k3d de 3 nodos** (1 servidor + 2 agentes, sobre un
+> solo equipo con WSL2; k3s v1.35.5), con las imágenes de la rama `p4/miguel`. Salida completa en
+> [`evidencia_cf2.txt`](evidencia_cf2.txt). Todavía **no** se ha repetido en el clúster físico de dos nodos de Esteban.
 
 ## Qué se implementó
 
@@ -50,9 +51,9 @@ puerto del Service (el que ve el cliente) y el del contenedor pueden cambiar sin
 - **Servicios → bases y broker.** Las cadenas de conexión usan `agr-auth-db`, `agr-voters-db`, `agr-elections-db`,
   `agr-votes-db`, `agr-audit-db`, `agr-results-db` y `agr-broker-as`, con usuario y clave tomados del Secret
   `agora-credentials` (se componen con `$(VARIABLE)` en el propio manifiesto; no hay credenciales en los archivos).
-- **No quedan IP de pods fijas** en los manifiestos de `k8s/apps/`: todas las URLs usan nombres de Service (revisado a
-  mano al escribirlos; se puede comprobar con `grep -En "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" k8s/apps/*.yaml`, que no debe
-  devolver nada).
+- **No quedan IP de pods fijas** en los manifiestos de `k8s/apps/`: todas las URLs usan nombres de Service. Se comprueba
+  con `grep -En "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" k8s/apps/*.yaml`, que solo devuelve `0.0.0.0` en `agr-web-fr.yaml`
+  (`HOSTNAME`, la dirección en la que escucha el servidor de la web; no es un destino de conexión).
 - **Un Service por componente**, incluidos los de `k8s/data/`. Las bases usan Services *headless*
   (`clusterIP: None`): el DNS devuelve directamente la IP del único pod y el nombre sigue siendo estable aunque el pod se
   recree. Con una sola réplica por base no hace falta IP virtual.
@@ -99,5 +100,19 @@ kubectl -n agora get endpoints agr-auth-lo -o wide       # cambian; el nombre y 
 
 ## Resultados
 
-_Pendiente de ejecutar en el clúster._ Copiar aquí, sin editar, las líneas `ANTES`/`DESPUÉS` y el resumen de
-`evidencia_cf2.txt`. No se incluyen cifras ni capturas hasta tenerlas.
+Medido con `verificar-cf2.sh` (detalle en [`evidencia_cf2.txt`](evidencia_cf2.txt)); resumen de la única ejecución: *Todas
+las comprobaciones pasaron*.
+
+- **Services y endpoints:** 16 Services (8 de componentes, 6 de bases y 2 del broker, uno de ellos *headless*), todos con
+  endpoints listos; los 8 componentes exponen el puerto esperado (3000, 8080, 8081, 8001, 8000, 8002, 8004, 8005).
+- **DNS:** CoreDNS en ejecución; `nslookup` desde un pod resolvió por nombre completo (`<servicio>.agora.svc.cluster.local`)
+  los 8 componentes, las 6 bases y el broker, más un nombre corto (`agr-auth-lo`) desde el mismo namespace.
+- **De punta a punta, por nombres DNS, antes y después del reemplazo:** login del votante 1001 con token
+  (gateway → `agr-auth-lo`), `GET /elections` = 200, `GET /results/1` = 200 y `GET /api/health` de `agr-web-fr` = 200.
+- **Reemplazo de todos los pods** (`rollout restart` de los 8 Deployments): las IP de los endpoints cambiaron en los 8
+  componentes y el Service `agr-gateway-or` conservó su nombre y su ClusterIP (`10.43.203.169`); las comprobaciones de
+  punta a punta volvieron a pasar sin cambiar ninguna configuración.
+- **Escalado del gateway** de 2 a 3 réplicas: el Service pasó de 2 a 3 endpoints sin cambios y las cuatro comprobaciones
+  pasaron; después se restauró a 2 réplicas.
+- **Alcance:** la prueba llama a los servicios por nombre desde dentro del clúster, sin pasar por `agr-proxy-rp`; el
+  proxy sigue pendiente (Cristian). Se ejecutó en un solo equipo, no en el clúster físico.

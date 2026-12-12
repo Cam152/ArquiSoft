@@ -130,7 +130,9 @@ evidencias y su parte del documento:
 | Escenario | Estado | Evidencia |
 |---|---|---|
 | CF4 · Circuit Breaker + Retry | En `main` (PR #22). Pruebas del gateway 47/47 y verificación de punta a punta 13/13: con un servicio congelado, el gateway pasa de esperar ≈ 5 s a responder 503 en ≈ 25 ms, y se recupera solo cuando el servicio vuelve | [`p4/cf4/`](p4/cf4/README.md) |
-| RD1, RD2, CF1, CF2, CF3, IO1 y S1–S5 en k3s | En desarrollo | — |
+| CF1 · Replication | En la rama `p4/miguel`. Verificado en un clúster k3d de 3 nodos (un solo equipo): seis servicios con 2 réplicas en nodos distintos; al eliminar un pod bajo carga de lecturas, 0 % de error en gateway, election y web, los tres probados (recuperación de 10 a 16 s); `agr-results-lo` (1 réplica) tuvo 16,90 % de error y recuperó su réplica en 13 s; `agr-audit-lo` recuperó la suya en 32 s. Pendiente: la causa de 10 reinicios de `agr-audit-lo` y medir la cadena de auditoría con eventos (se probó con 0) | [`p4/cf1/`](p4/cf1/README.md) |
+| CF2 · Service Discovery | En la rama `p4/miguel`. Verificado en k3d de 3 nodos: 15 de 15 nombres resuelven por DNS; al reemplazar todos los pods cambian las IP de los endpoints pero no el nombre ni la ClusterIP del gateway, y login, elecciones y resultados responden por nombre antes y después, también con el gateway escalado a 3 réplicas. No incluye el proxy (Cristian) | [`p4/cf2/`](p4/cf2/README.md) |
+| RD1, RD2, CF3, IO1 y S1–S5 en k3s | En desarrollo | — |
 
 ### Forma de trabajo
 
@@ -478,6 +480,7 @@ bash p4/cf4/verificar-cf4.sh
 ├── agr-results-lo/        Resultados en vivo (Rust)
 ├── agr-audit-lo/          Auditoría encadenada (.NET)
 ├── agr-broker-as/         RabbitMQ con su topología
+├── k8s/                   Manifiestos de Kubernetes: apps/ (Deployments y Services de CF1 y CF2), base/ y data/ (Esteban)
 ├── docker-compose.yml     Despliegue completo: 17 servicios, 11 redes, 7 volúmenes
 ├── docker-compose.test.yml  Prueba de punta a punta de agr-vote-lo
 ├── .env.example           Variables de entorno
@@ -486,6 +489,8 @@ bash p4/cf4/verificar-cf4.sh
 │   ├── s1/  … s5/         Un escenario de seguridad por carpeta: scripts, antes y después
 │   └── perf/              Pruebas de rendimiento R1 a R4, resultados y gráficas
 └── p4/                    Evidencias del Prototipo 4, una carpeta por escenario
+    ├── cf1/               Replication: verificación, evidencia y registros de carga
+    ├── cf2/               Service Discovery: verificación y evidencia
     └── cf4/               Circuit Breaker + Retry: verificación, evidencia y capturas
 ```
 

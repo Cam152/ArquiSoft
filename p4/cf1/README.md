@@ -2,9 +2,9 @@
 
 Responsable: Miguel. Manifiestos: [`k8s/apps/`](../../k8s/apps/). Verificación: [`verificar-cf1.sh`](verificar-cf1.sh).
 
-> **Estado de la evidencia.** Los manifiestos y el script están escritos y revisados a mano, pero **todavía no se han
-> aplicado ni ejecutado en un clúster**: no hay `evidencia_cf1.txt` ni resultados medidos. Las secciones
-> [Resultados](#resultados) y [Pendiente](#pendiente-antes-de-entregar) dicen qué falta.
+> **Estado de la evidencia.** Ejecutado el 2026-12-12 (01:42 UTC, según la primera línea de `evidencia_cf1.txt`) en un clúster **k3d de 3 nodos** (1 servidor + 2 agentes, sobre un
+> solo equipo con WSL2; k3s v1.35.5), con las imágenes de la rama `p4/miguel`. Salida completa en
+> [`evidencia_cf1.txt`](evidencia_cf1.txt). Todavía **no** se ha repetido en el clúster físico de dos nodos de Esteban.
 
 ## Qué se implementó
 
@@ -37,7 +37,7 @@ patrón de estos archivos (2 réplicas, `podAntiAffinity`, `maxUnavailable: 0`).
 - **Cold Spare (`agr-audit-lo`, 1 réplica).** La cadena de S5 (`seq`, `prev_hash`, `hash`) necesita **un solo escritor**: dos
   réplicas calcularían el mismo `seq` a la vez y romperían la cadena. No hay una réplica encendida de reserva; la
   "reserva fría" es el propio Deployment, que crea otro pod si el actual cae. Mientras tanto, los eventos esperan en la
-  cola `audit.vote-registered` y se procesan al volver. La estrategia `Recreate` evita que una actualización deje dos
+  cola `audit.vote-registered` (durable) y deberían procesarse al volver: es el comportamiento esperado, que la prueba disponible no comprobó (ver [Resultados](#resultados)). La estrategia `Recreate` evita que una actualización deje dos
   escritores a la vez.
 - **`agr-results-lo` (1 réplica).** Reparte los resultados en vivo por SSE desde la memoria del proceso (`hub.rs`). Con
   dos réplicas, RabbitMQ repartiría la cola entre ambas y cada navegador vería solo parte de los votos. Replicarlo
@@ -120,9 +120,33 @@ kubectl -n agora get pods -l app=agr-gateway-or -w
 
 ## Resultados
 
-_Pendiente de ejecutar en el clúster._ Cuando se ejecute `verificar-cf1.sh`, copiar aquí (sin editar) las líneas del
-resumen de `evidencia_cf1.txt`: réplicas comprobadas, tasa de error durante la falla y tiempo de recuperación por
-componente. No se incluyen cifras hasta tenerlas medidas.
+Medido con `verificar-cf1.sh` (detalle en [`evidencia_cf1.txt`](evidencia_cf1.txt)); única ejecución, en k3d de 3 nodos:
+
+| Componente | Réplicas | Pod eliminado bajo carga | Peticiones | Con error | Tasa de error | Recuperación |
+|---|---|---|---|---|---|---|
+| `agr-gateway-or` | 2 (Hot Spare) | 1 | 290 | 0 | 0,00 % | 10 s |
+| `agr-election-lo` | 2 (Hot Spare) | 1 | 267 | 0 | 0,00 % | 16 s |
+| `agr-web-fr` | 2 (Hot Spare) | 1 | 311 | 0 | 0,00 % | 14 s |
+| `agr-results-lo` | 1 (una réplica) | el único | 213 | 36 (8 × 502, 27 × 503, 1 sin respuesta) | 16,90 % | 13 s |
+| `agr-audit-lo` | 1 (Cold Spare) | el único | — | — | — | 32 s |
+
+- Las 8 comprobaciones de réplicas y estrategia pasaron: seis Deployments con 2 réplicas listas, `agr-results-lo` y
+  `agr-audit-lo` con exactamente 1 y estrategia `Recreate`; los 7 StatefulSets (bases y broker) con 1 réplica.
+- Las réplicas de los seis servicios con Hot Spare quedaron repartidas en 2 nodos distintos (`podAntiAffinity`).
+- Con los tres servicios de 2 réplicas que se probaron (gateway, election y web) la carga no vio errores. `agr-auth-lo`,
+  `agr-voter-lo` y `agr-vote-lo` también tienen 2 réplicas, pero no se les eliminó ningún pod. La carga fueron solo
+  lecturas (`GET /elections` para gateway y election, `/api/health` para web y `GET /results/1` para results); no se
+  probó la escritura de votos.
+- `agr-results-lo`, con una sola réplica, sí tuvo errores: 16,90 %. La réplica volvió a estar lista en 13 s, pero en
+  `carga_agr-results-lo.log` los errores se extienden unos 17 s entre el primero y el último (marcas de tiempo `1797039902`
+  a `1797039919`), con respuestas 200 intercaladas al final; no se investigó a qué se debe esa diferencia.
+- `agr-audit-lo` volvió a tener 1 réplica y `GET /admin/audit/verify` (por el gateway, con `X-API-Key`) respondió `valid: true` antes y después. **Limitación:** la
+  cadena tenía 0 eventos (no se emitieron votos durante la prueba), así que no demuestra que no se pierdan eventos.
+- **Observación sin investigar:** en la lista de pods, `agr-audit-lo` mostraba 10 reinicios a los 26 min de vida
+  (`RESTARTS 10`), el resto 0. No se ha determinado la causa; hay que revisar `kubectl -n agora logs <pod> --previous` y
+  los probes de ese servicio.
+- La ejecución fue en un solo equipo, así que los tiempos de recuperación y la tasa de error no son los de un clúster
+  físico de dos nodos.
 
 ## Imágenes en GHCR
 
@@ -137,16 +161,34 @@ configuración en un ConfigMap (Esteban), así que no se publica.
 - **Cuándo:** en cada `push` a `main`, solo si pasan todas las pruebas del flujo (en las ramas `p4/*` el job aparece como *Skipped*, igual que en las de los demás). Para publicar desde una rama: *Actions → CI/CD → Run workflow* y elegir la rama (`p4/miguel` publica la etiqueta `p4-miguel`).
 - **Credenciales:** solo `GITHUB_TOKEN` con `packages: write` en ese job; ningún secreto personal ni en el repositorio.
 - **Plataforma:** `linux/amd64`.
-- **Uso en los Deployments:** los manifiestos usan la etiqueta `main`; para fijar una versión reproducible:
-  `cd k8s/apps && kustomize edit set image ghcr.io/cam152/arquisoft/agr-auth-lo=ghcr.io/cam152/arquisoft/agr-auth-lo:sha-<commit>`.
+- **Uso en los Deployments:** los manifiestos de `k8s/apps/` declaran la imagen con la etiqueta `main` y
+  `k8s/apps/kustomization.yaml` la sustituye con `images: newTag`. **Estado actual en esta rama: `p4-miguel`**, la etiqueta
+  con la que se publicaron las imágenes que usaron las pruebas (columna `IMAGES` de `evidencia_cf1.txt`). Antes de integrar a
+  `main` debe volver a `main` (ver [Antes de integrar a `main`](#antes-de-integrar-a-main)). Para fijar una versión
+  reproducible: `cd k8s/apps && kustomize edit set image ghcr.io/cam152/arquisoft/agr-auth-lo=ghcr.io/cam152/arquisoft/agr-auth-lo:sha-<commit>`.
+
+## Antes de integrar a `main`
+
+`k8s/apps/kustomization.yaml` fija las ocho imágenes en `newTag: p4-miguel` para las pruebas de esta rama. En `main` esa
+etiqueta no existe: el job `publish` de `main` publica `main`, `latest` y `sha-<commit>`. Pasos, en este orden:
+
+1. Restaurar la etiqueta (desde la raíz del repositorio, Git Bash):
+   `sed -i 's/newTag: p4-miguel/newTag: main/' k8s/apps/kustomization.yaml`
+2. Comprobar que no queda ninguna: `grep -c "p4-miguel" k8s/apps/kustomization.yaml` debe dar `0`, y
+   `kubectl kustomize k8s/ | grep "image: ghcr.io"` debe mostrar las ocho imágenes con `:main`.
+3. Tras el merge, comprobar que el job "Publicar imágenes (GHCR)" de `main` termina en verde (incluida `agr-results-lo`),
+   porque hasta entonces `:main` no existe y los pods quedarían en `ImagePullBackOff`.
 
 ## Pendiente antes de entregar
 
 | Qué | Quién / dónde |
 |---|---|
-| Mergear a `main` o ejecutar el flujo en una rama `p4/*` para que existan las imágenes; hacerlas **públicas** en GitHub (*Packages → Package settings → Change visibility*) o crear un `imagePullSecret`, porque GHCR crea los paquetes privados y los nodos no podrán descargarlos | Miguel, en GitHub |
+| Imágenes de la rama: publicadas con la etiqueta `p4-miguel` y descargadas por los nodos de k3d (`evidencia_cf1.txt`, sección 1) | Hecho |
+| Para desplegar en otro clúster: GHCR crea los paquetes privados, así que hay que hacerlas **públicas** en GitHub (*Packages → Package settings → Change visibility*) o crear un `imagePullSecret`, para que los nodos puedan descargarlos | Miguel, en GitHub |
 | Antes de `kubectl apply -k k8s/`, ejecutar **una vez** `bash k8s/preparar-configuracion.sh`: crea el Secret `agora-credentials` (claves aleatorias, 17 claves; no sobrescribe uno existente) y el ConfigMap `agr-broker-config` desde `agr-broker-as/`. La rama de Esteban (`k8s/base` y `k8s/data`) no los incluye aunque sus StatefulSets los usan; por eso viven aquí y no se suben a Git. [`secret.example.yaml`](secret.example.yaml) solo documenta las claves | Miguel (ya escrito; ejecutar en el clúster) |
-| La kustomization fija las imágenes a la etiqueta `main`; una rama `p4/*` publica `p4-<nombre>` y no se desplegaría sola. Para probar la rama: `cd k8s/apps && kustomize edit set image ghcr.io/cam152/arquisoft/agr-auth-lo=ghcr.io/cam152/arquisoft/agr-auth-lo:p4-miguel` (por cada componente) o la etiqueta `sha-<commit>`; no se deja así en el repositorio para que `main` siempre despliegue `main` | Miguel, al probar |
-| `kubectl apply -k k8s/ --dry-run=server` no se pudo ejecutar (sin clúster configurado); `kubectl kustomize k8s/`, `docker compose config` y `bash -n` de ambos scripts sí pasaron (comprobado con Copilot en la máquina local) | Miguel, con clúster |
+| Etiqueta de imagen para probar una rama `p4/*`: `kustomize edit set image <imagen>=<imagen>:p4-<nombre>` en cada componente, o la etiqueta `sha-<commit>` (ver [Antes de integrar a `main`](#antes-de-integrar-a-main) para revertirla) | Hecho en esta rama |
+| `kubectl apply -k k8s/` se aplicó en k3d y los Deployments quedaron listos (`evidencia_cf1.txt`, sección 1); no hay registro de `kubectl apply --dry-run=server` | Hecho |
 | Deployment y Service del proxy (CF1: 2 réplicas, `podAntiAffinity`) | Cristian |
-| Ejecutar `verificar-cf1.sh` en el clúster y completar [Resultados](#resultados) | Miguel, con el clúster de Esteban |
+| Ejecutar `verificar-cf1.sh` en el clúster de Esteban (opcional: ya se ejecutó en k3d de 3 nodos) | Miguel |
+| Investigar los 10 reinicios de `agr-audit-lo` (ver Resultados) y volver a medir la cadena con eventos reales (emitir votos antes de la prueba) | Miguel |
+| Restaurar la etiqueta `main` en `k8s/apps/kustomization.yaml`: ver [Antes de integrar a `main`](#antes-de-integrar-a-main) | Miguel, antes del PR |
