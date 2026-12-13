@@ -1,0 +1,52 @@
+# R2 · Cache-Aside en k3d · 2026-12-13T00:29:23-05:00
+## Pods de agr-election-lo y agr-cache-db
+NAME                             READY  STATUS   NODE
+agr-cache-db-6c9cbf6ddc-8vg72    1/1    Running  k3d-agora-p4-agent-0
+agr-election-lo-6d5c6977f-hrj7l  1/1    Running  k3d-agora-p4-agent-0
+agr-election-lo-6d5c6977f-l54cr  1/1    Running  k3d-agora-p4-server-0
+agr-election-lo-6d5c6977f-vm2kr  1/1    Running  k3d-agora-p4-agent-0
+
+## CACHE_ENABLED en el Deployment: true
+
+## 1. Primera lectura MISS, la segunda HIT (pod agr-election-lo-6d5c6977f-hrj7l); otra réplica (agr-election-lo-6d5c6977f-l54cr) lee la misma entrada compartida
+GET /elections       -> 200 X-Cache: MISS   (3)
+GET /elections       -> 200 X-Cache: HIT    (3)
+GET /elections/1     -> 200 X-Cache: MISS   (Elección de representante estudiantil 2026)
+GET /elections/1     -> 200 X-Cache: HIT    (Elección de representante estudiantil 2026)
+GET /elections       -> 200 X-Cache: HIT    (3)
+GET /elections/1     -> 200 X-Cache: HIT    (Elección de representante estudiantil 2026)
+
+## 2. TTL de la entrada (s): 5
+
+## 3. Invalidación: el administrador edita la elección 2 con la CLI (k8s/tools/agora.sh, pod bajo demanda)
+Antes (pod agr-election-lo-6d5c6977f-vm2kr, dentro del TTL):
+GET /elections/2     -> 200 X-Cache: MISS   (Consulta sobre el horario de laboratorios)
+GET /elections/2     -> 200 X-Cache: HIT    (Consulta sobre el horario de laboratorios)
+$ agora elections update 2 --name 'Consulta de horarios (editada)'
+Elección 2 actualizada.
+
+ID:           2
+Después (otra réplica, agr-election-lo-6d5c6977f-hrj7l, sin esperar el TTL): la primera lectura es MISS y ya trae el nombre nuevo
+GET /elections/2     -> 200 X-Cache: MISS   (Consulta de horarios (editada))
+GET /elections/2     -> 200 X-Cache: HIT    (Consulta de horarios (editada))
+
+## 4. Apagar la caché sin reconstruir la imagen: kubectl set env deploy/agr-election-lo CACHE_ENABLED=false
+deployment "agr-election-lo" successfully rolled out
+GET /elections       -> 200 X-Cache: BYPASS (3)
+GET /elections       -> 200 X-Cache: BYPASS (3)
+deployment "agr-election-lo" successfully rolled out
+
+## 5. Falla abierta: con agr-cache-db en 0 réplicas, election sigue respondiendo (BYPASS) desde PostgreSQL
+GET /elections       -> 200 X-Cache: BYPASS (3)
+GET /elections/1     -> 200 X-Cache: BYPASS (Elección de representante estudiantil 2026)
+Por el proxy (HTTPS) con la caché caída: HTTP 200
+deployment "agr-cache-db" successfully rolled out
+Con agr-cache-db de vuelta (sin datos: es caché en memoria), la caché se llena de nuevo (pod agr-election-lo-6d5c6977f-2q2w2):
+GET /elections       -> 200 X-Cache: MISS   (3)
+GET /elections       -> 200 X-Cache: HIT    (3)
+
+## 6. Contadores de agr-cache-db desde que volvió (tasa de HIT): hits=1 misses=1
+
+## 7. NetworkPolicy F25: solo agr-election-lo llega a agr-cache-db
+{"app":"agr-election-lo"}
+gateway -> agr-cache-db: bloqueado (ECONNREFUSED)

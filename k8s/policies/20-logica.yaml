@@ -3,6 +3,7 @@
 #
 #   F5–F10  agr-gateway-or -> auth 8081, voter 8001, election 8000, vote 8002, results 8004, audit 8005
 #   F11–F16 cada servicio  -> su base (y nada más)
+#   F25     agr-election-lo -> agr-cache-db 6379 (P4, R2 Cache-Aside)
 #   F17–F19 vote, results y audit -> agr-broker-as 5672
 #
 # Los servicios no se llaman entre sí (igual que en el P3): cada uno solo acepta al gateway. Mejora frente al P3: en
@@ -141,6 +142,13 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+    - to:                         # F25 (P4, R2 Cache-Aside): agr-election-lo -> agr-cache-db
+        - podSelector:
+            matchLabels:
+              app: agr-cache-db
+      ports:
+        - protocol: TCP
+          port: 6379
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

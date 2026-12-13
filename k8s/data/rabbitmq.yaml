@@ -137,6 +137,16 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 15
 
+          # Liveness solo por TCP y con margen: RabbitMQ tarda en arrancar con la cola quorum y reiniciarlo en falso
+          # deja a agr-vote-lo acumulando en el outbox. Reinicia solo si el puerto AMQP deja de aceptar conexiones.
+          livenessProbe:
+            tcpSocket:
+              port: amqp
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+
           volumeMounts:
             - name: data
               mountPath: /var/lib/rabbitmq

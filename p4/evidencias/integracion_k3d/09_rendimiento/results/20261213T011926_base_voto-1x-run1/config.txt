@@ -1,0 +1,15 @@
+etiqueta:   base_voto-1x-run1
+script:     r2-write.js
+base_url:   https://localhost:9443/api
+variables:  LEVELS=10,25,50 LEVEL_DURATION=20s VOTERS=10000
+inicio:     2026-12-13T01:19:26-05:00
+commit:     c9415da (p4-maicol)
+k6:         1 · grafana/k6:0.54.0
+equipo k6:  sebastian-Legion-Y540-15IRH
+
+== Nodos
+NAME                    STATUS   ROLES                  AGE   VERSION        INTERNAL-IP    EXTERNAL-IP   OS-IMAGE           KERNEL-VERSION     CONTAINER-RUNTIME
+k3d-agora-p4-agent-0    Ready    <none>                 54m   v1.30.4+k3s1   192.168.32.3   <none>        K3s v1.30.4+k3s1   7.0.0-48-generic   containerd://1.7.20-k3s1
+k3d-agora-p4-server-0   Ready    control-plane,master   54m   v1.30.4+k3s1   192.168.32.2   <none>        K3s v1.30.4+k3s1   7.0.0-48-generic   containerd://1.7.20-k3s1
+k6_inicio: 1797142767
+k6_fin:    1797142858

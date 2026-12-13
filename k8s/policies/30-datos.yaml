@@ -144,3 +144,23 @@ spec:
       ports:
         - protocol: TCP
           port: 5672
+---
+# F25 (P4, R2 Cache-Aside): solo agr-election-lo llega a la caché.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agr-cache-db
+  namespace: agora
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-cache-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:                       # F25
+        - podSelector:
+            matchLabels:
+              app: agr-election-lo
+      ports:
+        - protocol: TCP
+          port: 6379

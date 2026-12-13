@@ -1,0 +1,11 @@
+# lb_voto-3x-run1 · https://localhost:9443/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  10       340      17.0      84.7     280.4     295.1      0.00    340/340
+  25       800      40.0     108.6     342.8     404.9      0.00    800/800
+  50      1600      80.0     113.0     370.1     662.4      0.00    1600/1600
+       10 VUs · POST /votes          p50 29.7 ms · p95 47.2 ms · p99 54.7 ms · error 0.00 %
+       10 VUs · POST /auth/login     p50 235.3 ms · p95 290.0 ms · p99 296.0 ms · error 0.00 %
+       25 VUs · POST /votes          p50 37.9 ms · p95 79.8 ms · p99 96.2 ms · error 0.00 %
+       25 VUs · POST /auth/login     p50 249.5 ms · p95 372.1 ms · p99 434.0 ms · error 0.00 %
+       50 VUs · POST /votes          p50 37.5 ms · p95 74.6 ms · p99 110.4 ms · error 0.00 %
+       50 VUs · POST /auth/login     p50 224.3 ms · p95 465.0 ms · p99 771.3 ms · error 0.00 %

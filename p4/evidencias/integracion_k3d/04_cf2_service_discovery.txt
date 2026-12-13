@@ -1,0 +1,255 @@
+CF2 · Service Discovery · 2026-12-13T05:54:02Z · namespace=agora
+
+== 1. Services, selectores, puertos y endpoints ==
+NOMBRE                    TIPO           CLUSTER-IP      PUERTOS      SELECTOR
+agr-audit-db              ClusterIP      None            27017        map[app:agr-audit-db]
+agr-audit-lo              ClusterIP      10.43.74.52     8005         map[app:agr-audit-lo]
+agr-auth-db               ClusterIP      None            5432         map[app:agr-auth-db]
+agr-auth-lo               ClusterIP      10.43.75.158    8081         map[app:agr-auth-lo]
+agr-broker-as             ClusterIP      10.43.229.235   5672,15672   map[app:agr-broker-as]
+agr-broker-as-headless    ClusterIP      None            5672,15672   map[app:agr-broker-as]
+agr-cache-db              ClusterIP      10.43.187.234   6379         map[app:agr-cache-db]
+agr-election-lo           ClusterIP      10.43.108.31    8000         map[app:agr-election-lo]
+agr-elections-db          ClusterIP      None            5432         map[app:agr-elections-db]
+agr-gateway-or            ClusterIP      10.43.209.231   8080         map[app:agr-gateway-or]
+agr-gateway-or-headless   ClusterIP      None            8080         map[app:agr-gateway-or]
+agr-interop-io            ClusterIP      10.43.29.144    8006         map[app:agr-interop-io]
+agr-proxy-rp              LoadBalancer   10.43.16.98     443,80       map[app:agr-proxy-rp]
+agr-results-db            ClusterIP      None            6379         map[app:agr-results-db]
+agr-results-lo            ClusterIP      10.43.63.119    8004         map[app:agr-results-lo]
+agr-vote-lo               ClusterIP      10.43.227.26    8002         map[app:agr-vote-lo]
+agr-voter-lo              ClusterIP      10.43.201.42    8001         map[app:agr-voter-lo]
+agr-voters-db             ClusterIP      None            5432         map[app:agr-voters-db]
+agr-votes-db              ClusterIP      None            27017        map[app:agr-votes-db]
+agr-web-fr                ClusterIP      10.43.44.93     3000         map[app:agr-web-fr]
+NAME                      ENDPOINTS                                                 AGE
+agr-audit-db              10.42.1.23:27017                                          27m
+agr-audit-lo              10.42.0.64:8005                                           27m
+agr-auth-db               10.42.1.19:5432                                           27m
+agr-auth-lo               10.42.0.6:8081,10.42.1.5:8081                             27m
+agr-broker-as             10.42.1.22:5672,10.42.1.22:15672                          27m
+agr-broker-as-headless    10.42.1.22:5672,10.42.1.22:15672                          27m
+agr-cache-db              10.42.0.25:6379                                           27m
+agr-election-lo           10.42.0.23:8000,10.42.0.24:8000,10.42.1.31:8000           27m
+agr-elections-db          10.42.1.20:5432                                           27m
+agr-gateway-or            10.42.0.57:8080,10.42.1.7:8080                            27m
+agr-gateway-or-headless   10.42.0.57:8080,10.42.1.7:8080                            27m
+agr-interop-io            10.42.0.5:8006,10.42.1.8:8006                             27m
+agr-proxy-rp              10.42.0.11:443,10.42.1.12:443,10.42.0.11:80 + 1 more...   27m
+agr-results-db            10.42.1.24:6379                                           27m
+agr-results-lo            10.42.0.62:8004                                           27m
+agr-vote-lo               10.42.0.13:8002,10.42.1.14:8002                           27m
+agr-voter-lo              10.42.0.14:8001,10.42.1.16:8001                           27m
+agr-voters-db             10.42.1.26:5432                                           27m
+agr-votes-db              10.42.1.25:27017                                          27m
+agr-web-fr                10.42.0.60:3000,10.42.1.30:3000                           27m
+OK     Service agr-web-fr con endpoints listos (10.42.0.60,10.42.1.30)
+OK     Service agr-gateway-or con endpoints listos (10.42.0.57,10.42.1.7)
+OK     Service agr-auth-lo con endpoints listos (10.42.0.6,10.42.1.5)
+OK     Service agr-voter-lo con endpoints listos (10.42.0.14,10.42.1.16)
+OK     Service agr-election-lo con endpoints listos (10.42.0.23,10.42.0.24,10.42.1.31)
+OK     Service agr-vote-lo con endpoints listos (10.42.0.13,10.42.1.14)
+OK     Service agr-results-lo con endpoints listos (10.42.0.62)
+OK     Service agr-audit-lo con endpoints listos (10.42.0.64)
+OK     Service agr-auth-db con endpoints listos (10.42.1.19)
+OK     Service agr-elections-db con endpoints listos (10.42.1.20)
+OK     Service agr-voters-db con endpoints listos (10.42.1.26)
+OK     Service agr-votes-db con endpoints listos (10.42.1.25)
+OK     Service agr-audit-db con endpoints listos (10.42.1.23)
+OK     Service agr-results-db con endpoints listos (10.42.1.24)
+OK     Service agr-broker-as con endpoints listos (10.42.1.22)
+OK     Service agr-web-fr expone el puerto 3000
+OK     Service agr-gateway-or expone el puerto 8080
+OK     Service agr-auth-lo expone el puerto 8081
+OK     Service agr-voter-lo expone el puerto 8001
+OK     Service agr-election-lo expone el puerto 8000
+OK     Service agr-vote-lo expone el puerto 8002
+OK     Service agr-results-lo expone el puerto 8004
+OK     Service agr-audit-lo expone el puerto 8005
+
+== 2. CoreDNS y resolución de nombres ==
+NAME                       READY   STATUS    RESTARTS   AGE   IP          NODE                   NOMINATED NODE   READINESS GATES
+coredns-576bfc4dc7-r8pcs   1/1     Running   0          28m   10.42.0.2   k3d-agora-p4-agent-0   <none>           <none>
+OK     CoreDNS con pods en ejecución
+--- nslookup agr-web-fr.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-web-fr.agora.svc.cluster.local
+Address 1: 10.43.44.93 agr-web-fr.agora.svc.cluster.local
+OK     agr-web-fr resuelve por su nombre completo
+--- nslookup agr-gateway-or.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-gateway-or.agora.svc.cluster.local
+Address 1: 10.43.209.231 agr-gateway-or.agora.svc.cluster.local
+OK     agr-gateway-or resuelve por su nombre completo
+--- nslookup agr-auth-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-auth-lo.agora.svc.cluster.local
+Address 1: 10.43.75.158 agr-auth-lo.agora.svc.cluster.local
+OK     agr-auth-lo resuelve por su nombre completo
+--- nslookup agr-voter-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-voter-lo.agora.svc.cluster.local
+Address 1: 10.43.201.42 agr-voter-lo.agora.svc.cluster.local
+OK     agr-voter-lo resuelve por su nombre completo
+--- nslookup agr-election-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-election-lo.agora.svc.cluster.local
+Address 1: 10.43.108.31 agr-election-lo.agora.svc.cluster.local
+OK     agr-election-lo resuelve por su nombre completo
+--- nslookup agr-vote-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-vote-lo.agora.svc.cluster.local
+Address 1: 10.43.227.26 agr-vote-lo.agora.svc.cluster.local
+OK     agr-vote-lo resuelve por su nombre completo
+--- nslookup agr-results-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-results-lo.agora.svc.cluster.local
+Address 1: 10.43.63.119 agr-results-lo.agora.svc.cluster.local
+OK     agr-results-lo resuelve por su nombre completo
+--- nslookup agr-audit-lo.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-audit-lo.agora.svc.cluster.local
+Address 1: 10.43.74.52 agr-audit-lo.agora.svc.cluster.local
+OK     agr-audit-lo resuelve por su nombre completo
+--- nslookup agr-auth-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-auth-db.agora.svc.cluster.local
+Address 1: 10.42.1.19 agr-auth-db-0.agr-auth-db.agora.svc.cluster.local
+OK     agr-auth-db resuelve por su nombre completo
+--- nslookup agr-elections-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-elections-db.agora.svc.cluster.local
+Address 1: 10.42.1.20 agr-elections-db-0.agr-elections-db.agora.svc.cluster.local
+OK     agr-elections-db resuelve por su nombre completo
+--- nslookup agr-voters-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-voters-db.agora.svc.cluster.local
+Address 1: 10.42.1.26 agr-voters-db-0.agr-voters-db.agora.svc.cluster.local
+OK     agr-voters-db resuelve por su nombre completo
+--- nslookup agr-votes-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-votes-db.agora.svc.cluster.local
+Address 1: 10.42.1.25 agr-votes-db-0.agr-votes-db.agora.svc.cluster.local
+OK     agr-votes-db resuelve por su nombre completo
+--- nslookup agr-audit-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-audit-db.agora.svc.cluster.local
+Address 1: 10.42.1.23 agr-audit-db-0.agr-audit-db.agora.svc.cluster.local
+OK     agr-audit-db resuelve por su nombre completo
+--- nslookup agr-results-db.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-results-db.agora.svc.cluster.local
+Address 1: 10.42.1.24 agr-results-db-0.agr-results-db.agora.svc.cluster.local
+OK     agr-results-db resuelve por su nombre completo
+--- nslookup agr-broker-as.agora.svc.cluster.local
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-broker-as.agora.svc.cluster.local
+Address 1: 10.43.229.235 agr-broker-as.agora.svc.cluster.local
+OK     agr-broker-as resuelve por su nombre completo
+--- nombre corto (desde un pod del mismo namespace, como lo usa el gateway)
+Server:    10.43.0.10
+Address 1: 10.43.0.10 kube-dns.kube-system.svc.cluster.local
+
+Name:      agr-auth-lo
+Address 1: 10.43.75.158 agr-auth-lo.agora.svc.cluster.local
+OK     agr-auth-lo resuelve por su nombre corto
+
+== 3. Sistema de punta a punta por nombres DNS (antes del reemplazo) ==
+OK     antes: login 1001 (gateway -> agr-auth-lo) devuelve token
+OK     antes: GET /elections (gateway -> agr-election-lo) = 200 (200)
+OK     antes: GET /results/1 (gateway -> agr-results-lo) = 200 (200)
+OK     antes: GET agr-web-fr /api/health = 200 (200)
+
+== 4. Reemplazo de todos los pods: cambian las IP, no los nombres ==
+ANTES  agr-web-fr  pods=agr-web-fr-65449576bc-bkpn2,agr-web-fr-65449576bc-wcnbx  endpoints=10.42.0.60,10.42.1.30  clusterIP=10.43.44.93
+ANTES  agr-gateway-or  pods=agr-gateway-or-594c4dfcf5-59xrq,agr-gateway-or-594c4dfcf5-v6b9z  endpoints=10.42.0.57,10.42.1.7  clusterIP=10.43.209.231
+ANTES  agr-auth-lo  pods=agr-auth-lo-c8b6c46d9-c62f7,agr-auth-lo-c8b6c46d9-xkwpv  endpoints=10.42.0.6,10.42.1.5  clusterIP=10.43.75.158
+ANTES  agr-voter-lo  pods=agr-voter-lo-847d8586db-dlcjn,agr-voter-lo-847d8586db-sngzv  endpoints=10.42.0.14,10.42.1.16  clusterIP=10.43.201.42
+ANTES  agr-election-lo  pods=agr-election-lo-6d5c6977f-hwrqm,agr-election-lo-6d5c6977f-prrkx,agr-election-lo-6d5c6977f-sl8fc  endpoints=10.42.0.23,10.42.0.24,10.42.1.31  clusterIP=10.43.108.31
+ANTES  agr-vote-lo  pods=agr-vote-lo-84d985b8bf-cvccd,agr-vote-lo-84d985b8bf-j949r  endpoints=10.42.0.13,10.42.1.14  clusterIP=10.43.227.26
+ANTES  agr-results-lo  pods=agr-results-lo-94df89ccc-7n7dk  endpoints=10.42.0.62  clusterIP=10.43.63.119
+ANTES  agr-audit-lo  pods=agr-audit-lo-5c5c7dfd45-59wvl  endpoints=10.42.0.64  clusterIP=10.43.74.52
+Waiting for deployment "agr-web-fr" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-web-fr" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-web-fr" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "agr-web-fr" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "agr-web-fr" rollout to finish: 1 old replicas are pending termination...
+deployment "agr-web-fr" successfully rolled out
+deployment "agr-gateway-or" successfully rolled out
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "agr-auth-lo" rollout to finish: 1 old replicas are pending termination...
+deployment "agr-auth-lo" successfully rolled out
+deployment "agr-voter-lo" successfully rolled out
+deployment "agr-election-lo" successfully rolled out
+deployment "agr-vote-lo" successfully rolled out
+deployment "agr-results-lo" successfully rolled out
+deployment "agr-audit-lo" successfully rolled out
+DESPUÉS agr-web-fr  pods=agr-web-fr-548bf48584-6kmzs,agr-web-fr-548bf48584-hgrwl,agr-web-fr-65449576bc-wcnbx  endpoints=10.42.0.86,10.42.1.35
+OK     agr-web-fr: las IP de sus endpoints cambiaron tras reemplazar los pods
+DESPUÉS agr-gateway-or  pods=agr-gateway-or-6b45d8c676-hqvqd,agr-gateway-or-6b45d8c676-v44jl  endpoints=10.42.0.91,10.42.1.32
+OK     agr-gateway-or: las IP de sus endpoints cambiaron tras reemplazar los pods
+DESPUÉS agr-auth-lo  pods=agr-auth-lo-67f4f78548-4wfkx,agr-auth-lo-67f4f78548-gjtjh,agr-auth-lo-c8b6c46d9-xkwpv  endpoints=10.42.0.87,10.42.1.37
+OK     agr-auth-lo: las IP de sus endpoints cambiaron tras reemplazar los pods
+DESPUÉS agr-voter-lo  pods=agr-voter-lo-585df95646-2bv9g,agr-voter-lo-585df95646-7wzn2  endpoints=10.42.0.92,10.42.1.33
+OK     agr-voter-lo: las IP de sus endpoints cambiaron tras reemplazar los pods
+DESPUÉS agr-election-lo  pods=agr-election-lo-6d5c6977f-sl8fc,agr-election-lo-89595bc9c-6jtfd,agr-election-lo-89595bc9c-gbsnr,agr-election-lo-89595bc9c-zbjt9  endpoints=10.42.0.93,10.42.1.34,10.42.1.38
+OK     agr-election-lo: las IP de sus endpoints cambiaron tras reemplazar los pods
+DESPUÉS agr-vote-lo  pods=agr-vote-lo-74c569c7f7-p5sdc,agr-vote-lo-74c569c7f7-zkkwg,agr-vote-lo-84d985b8bf-j949r  endpoints=10.42.0.88,10.42.1.36
+OK     agr-vote-lo: las IP de sus endpoints cambiaron tras reemplazar los pods
+DESPUÉS agr-results-lo  pods=agr-results-lo-5d967cbb65-7nlnw  endpoints=10.42.0.89
+OK     agr-results-lo: las IP de sus endpoints cambiaron tras reemplazar los pods
+DESPUÉS agr-audit-lo  pods=agr-audit-lo-854d998755-8mq6h  endpoints=10.42.0.90
+OK     agr-audit-lo: las IP de sus endpoints cambiaron tras reemplazar los pods
+OK     El Service agr-gateway-or conserva su nombre y su ClusterIP
+
+==    Sistema de punta a punta tras el reemplazo (mismos nombres, otras IP) ==
+OK     después: login 1001 (gateway -> agr-auth-lo) devuelve token
+OK     después: GET /elections (gateway -> agr-election-lo) = 200 (200)
+OK     después: GET /results/1 (gateway -> agr-results-lo) = 200 (200)
+OK     después: GET agr-web-fr /api/health = 200 (200)
+
+== 5. Escalar el gateway: el Service sigue siendo el mismo, los endpoints cambian ==
+Réplicas actuales: 2  endpoints: 10.42.0.91,10.42.1.32
+Waiting for deployment "agr-gateway-or" rollout to finish: 2 of 3 updated replicas are available...
+deployment "agr-gateway-or" successfully rolled out
+Con 3 réplicas, endpoints: 10.42.0.91,10.42.0.98,10.42.1.32
+OK     agr-gateway-or tiene 3 endpoints con 3 réplicas (3)
+OK     3 réplicas: login 1001 (gateway -> agr-auth-lo) devuelve token
+OK     3 réplicas: GET /elections (gateway -> agr-election-lo) = 200 (200)
+OK     3 réplicas: GET /results/1 (gateway -> agr-results-lo) = 200 (200)
+OK     3 réplicas: GET agr-web-fr /api/health = 200 (200)
+deployment "agr-gateway-or" successfully rolled out
+Restaurado a 2 réplicas, endpoints: 10.42.0.91,10.42.1.32
+
+== Resumen ==
+Todas las comprobaciones pasaron.

@@ -1,0 +1,11 @@
+# base_voto-1x-run1 · https://localhost:9443/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  10       360      18.0      62.3     112.5     135.4      0.00    360/360
+  25       900      45.0      68.3     131.4     186.7      0.00    900/900
+  50      1442      72.1      87.8    1097.6    1771.4      0.00    1442/1442
+       10 VUs · POST /votes          p50 26.6 ms · p95 41.2 ms · p99 51.7 ms · error 0.00 %
+       10 VUs · POST /auth/login     p50 83.2 ms · p95 121.1 ms · p99 138.2 ms · error 0.00 %
+       25 VUs · POST /auth/login     p50 87.1 ms · p95 151.0 ms · p99 202.9 ms · error 0.00 %
+       25 VUs · POST /votes          p50 22.7 ms · p95 60.5 ms · p99 71.0 ms · error 0.00 %
+       50 VUs · POST /votes          p50 37.9 ms · p95 238.6 ms · p99 340.5 ms · error 0.00 %
+       50 VUs · POST /auth/login     p50 144.6 ms · p95 1385.2 ms · p99 2115.3 ms · error 0.00 %

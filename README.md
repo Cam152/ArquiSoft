@@ -32,7 +32,7 @@ Prototipo 3.
 | Atributo | Escenario | Patrón |
 |---|---|---|
 | Rendimiento y escalabilidad | RD1 | **Load Balancer**, con pruebas de rendimiento |
-| Rendimiento y escalabilidad | RD2 | Definido por el equipo: **Autoscaling** |
+| Rendimiento y escalabilidad | RD2 (R2 en el PLAN_P4) | Definido por el equipo: **Cache-Aside** (Redis `agr-cache-db` delante de `agr-elections-db`), como en `p4/PLAN_P4.md` §1 |
 | Confiabilidad | CF1 | **Replication** (Hot, Warm o Cold Spare) |
 | Confiabilidad | CF2 | **Service Discovery** |
 | Confiabilidad | CF3 | **Cluster** |
@@ -135,7 +135,10 @@ evidencias y su parte del documento:
 | S3 · Network Segmentation en k3s | Rama `p4/camilo`. 21 NetworkPolicies (`default-deny` y un flujo por política). Matriz entre pods en k3d: caminos no autorizados **283 → 0**, los 21 flujos permitidos abiertos y pods de AGORA con internet **19 → 0**; con las políticas, el flujo completo por HTTPS pasa 8/8 | [`p4/seguridad/s3/`](p4/seguridad/s3/README.md) |
 | S5 · Auditoría en k3s | Rama `p4/camilo`. 5/5 ataques detectados con el `seq` exacto, 0 falsos positivos; al borrar el pod de `agr-audit-lo` con eventos llegando, 0 eventos perdidos (Cold Spare). Se corrigió `agr-audit-db`, que corría sin autenticación | [`p4/seguridad/s5/`](p4/seguridad/s5/README.md) |
 | IO1 · API de resultados para sistemas externos | Rama `p4/camilo`. Adaptador `agr-interop-io` con contrato OpenAPI 3.1, JSON o CSV y errores RFC 9457. Cliente externo 17/17, Schemathesis 304/304, pruebas 29/29; con un servicio caído responde 503 con `Retry-After` | [`p4/io1/`](p4/io1/README.md) |
-| RD1, RD2, CF3, S1, S2 y S4 en k3s | En desarrollo | — |
+| R2 · Cache-Aside (RD2) | Rama `p4-maicol`. `agr-election-lo/app/cache.py`: Redis `agr-cache-db`, TTL 5 s, invalidación al crear, editar, abrir o cerrar, `CACHE_ENABLED` sin reconstruir y `X-Cache: HIT/MISS/BYPASS`; falla abierta si Redis cae. Pruebas 20/20 (8 nuevas). En k3d: HIT entre réplicas, invalidación con la CLI, apagado sin reconstruir, 200 con la caché caída y F25 bloqueando a los demás pods. `agr-election-lo` pasa a 3 réplicas | [`p4/evidencias/integracion_k3d/`](p4/evidencias/integracion_k3d/) |
+| Pruebas de rendimiento (línea base, R1 y R2) | Rama `p4-maicol`. `p4/perf/`: k6 del P3 adaptado al clúster, `run-all.sh` con la tabla del PLAN_P4 §6, `r5-steady.js` para C1, C3 y C4, gráficas y `RESUMEN.md`. **Pendiente la corrida oficial en el clúster de dos equipos** | [`p4/perf/`](p4/perf/README.md) |
+| Artefacto | Rama `p4-maicol`. Secciones en `p4/secciones/` con el índice del PLAN_P4 §4.2; `artifacts/build_p4.py` genera `artifacts/p4_1b.md` y `p4_1b.pdf` (`--check` lista lo pendiente) | [`artifacts/build_p4.py`](artifacts/build_p4.py) |
+| RD1, CF3, S1, S2 y S4 en k3s | En desarrollo | — |
 
 ### Forma de trabajo
 
@@ -495,7 +498,7 @@ bash p4/cf4/verificar-cf4.sh
 ├── docker-compose.yml     Despliegue completo: 18 servicios, 11 redes, 7 volúmenes
 ├── docker-compose.test.yml  Prueba de punta a punta de agr-vote-lo
 ├── .env.example           Variables de entorno
-├── artifacts/             Artefactos de las entregas (p3_1b.md, p2_1b.md y sus vistas)
+├── artifacts/             Artefactos de las entregas (p3_1b.md, p2_1b.md, p4_1b.md generado y build_p4.py)
 ├── p3/                    Evidencias del Prototipo 3
 │   ├── s1/  … s5/         Un escenario de seguridad por carpeta: scripts, antes y después
 │   └── perf/              Pruebas de rendimiento R1 a R4, resultados y gráficas
@@ -504,6 +507,9 @@ bash p4/cf4/verificar-cf4.sh
     ├── cf2/               Service Discovery: verificación y evidencia
     ├── cf4/               Circuit Breaker + Retry: verificación, evidencia y capturas
     ├── io1/               Interoperabilidad: sistema externo, verificación y evidencia
+    ├── perf/              Pruebas de rendimiento: línea base, R1 Load Balancer y R2 Cache-Aside (k6)
+    ├── secciones/         Una sección del artefacto p4_1b por archivo (PLAN_P4 §4.2)
+    ├── evidencias/        Evidencias del P4 (integracion_k3d/: prueba de integración de la rama completa)
     └── seguridad/         S1–S5 en k3s (s3/: matriz entre pods; s5/: ataques a la auditoría)
 ```
 

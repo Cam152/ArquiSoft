@@ -1,0 +1,72 @@
+AGORA · Prototipo 4 · Seguridad del borde en k3s (S1, S2 y S4)
+Fecha: 2026-12-13 00:43:13 -0500 · Entrada: 127.0.0.1:9443 · Namespace: agora
+Réplicas del proxy:
+       agr-proxy-rp-78f6f549f-2kpkg  nodo k3d-agora-p4-agent-0  IP 10.42.0.11  lista true
+       agr-proxy-rp-78f6f549f-jcrcj  nodo k3d-agora-p4-server-0  IP 10.42.1.12  lista true
+==================================================================================================================
+
+== S1 · Secure Channel ==
+S1.1   TLS 1.2 aceptado (réplica del nodo 127.0.0.1)               esperado: 200              obtenido: 200              OK
+S1.2   TLS 1.3 aceptado (réplica del nodo 127.0.0.1)               esperado: 200              obtenido: 200              OK
+       tls1_2: Protocol: TLSv1.2  Protocol : TLSv1.2  Cipher : ECDHE-RSA-AES256-GCM-SHA384
+       tls1_3: Protocol: TLSv1.3
+S1.3   TLS 1.1 rechazado por el servidor                            esperado: rechazado        obtenido: rechazado        OK
+S1.4   ssl_protocols en agr-proxy-rp-78f6f549f-2kpkg                esperado: TLSv1.2 TLSv1.3; obtenido: TLSv1.2 TLSv1.3; OK
+S1.4   ssl_protocols en agr-proxy-rp-78f6f549f-jcrcj                esperado: TLSv1.2 TLSv1.3; obtenido: TLSv1.2 TLSv1.3; OK
+S1.5   HTTP redirige a la misma ruta en HTTPS                       esperado: 301              obtenido: 301              OK
+       Location: https://localhost/api/health?x=1
+S1.6   Respuestas HTTPS con HSTS (/, API, 404 y 413)                esperado: 5 de 5           obtenido: 5 de 5           OK
+S1.7   Certificado servido = certificado del Secret                 esperado: igual            obtenido: igual            OK
+       SHA-256: E1:2B:B5:F7:39:D0:59:CF:1F:C2:C7:0A:D7:E9:04:B6:73:11:B3:0A:F8:C8:91:1D:EB:D1:29:5D:E9:62:D3:32
+S1.8   Tipo del Secret agr-proxy-tls                                esperado: kubernetes.io/tls obtenido: kubernetes.io/tls OK
+S1.9   /etc/nginx/certs viene del Secret (tmpfs), no de la imagen   esperado: tmpfs            obtenido: tmpfs            OK
+S1.10  Llaves o certificados versionados en Git                     esperado: 0                obtenido: 0                OK
+       La imagen tampoco trae la llave: lo comprueba el CI en cada build (job system, .github/workflows/ci.yml).
+S1.11  GET / por HTTPS                                              esperado: 200              obtenido: 200              OK
+S1.12  GET /api/elections por HTTPS                                 esperado: 200              obtenido: 200              OK
+S1.13  Resultados en vivo (SSE) por HTTPS                           esperado: text/event-stream obtenido: text/event-stream OK
+S1.14  Inicio de sesión por HTTPS (documento 1005)                 esperado: 200              obtenido: 200              OK
+
+== S2 · Reverse Proxy ==
+S2.1   Services alcanzables desde fuera del clúster                esperado: agora/agr-proxy-rp obtenido: agora/agr-proxy-rp OK
+       agr-proxy-rp   LoadBalancer   10.43.16.98   192.168.32.2,192.168.32.3   443:30443/TCP,80:30080/TCP   17m
+S2.2   Recursos Ingress en el clúster                              esperado: 0                obtenido: 0                OK
+S2.3   Traefik instalado (k3s con --disable traefik)                esperado: 0                obtenido: 0                OK
+S2.4   Puerto 3000 del nodo (web o gateway directos)                esperado: cerrado          obtenido: cerrado          OK
+S2.4   Puerto 8080 del nodo (web o gateway directos)                esperado: cerrado          obtenido: cerrado          OK
+S2.5   Encabezados Server, X-Powered-By o X-Nextjs-*                esperado: 0                obtenido: 0                OK
+S2.6   Respuestas con los 6 encabezados de seguridad                esperado: 5 de 5           obtenido: 5 de 5           OK
+S2.7   /api/admin/elections no se expone                            esperado: 404              obtenido: 404              OK
+S2.8   Cuerpo de 1,1 MB rechazado por el proxy                      esperado: 413              obtenido: 413              OK
+S2.9   resolver de Nginx = DNS del clúster (10.43.0.10)            esperado: 10.43.0.10       obtenido: 10.43.0.10       OK
+S2.10  Destinos del proxy (FQDN del clúster)                       esperado: ok               obtenido: ok               OK
+S2.11  Proxy -> agr-web-fr (F21, permitido)                         esperado: abierto          obtenido: abierto          OK
+S2.12  Proxy -> agr-auth-lo (no autorizado)                         esperado: bloqueado        obtenido: bloqueado        OK
+
+== S4 · Fuerza bruta contra el inicio de sesión ==
+S4.1   externalTrafficPolicy del Service agr-proxy-rp               esperado: Local            obtenido: Local            OK
+S4.2   IP que ve el proxy (sin SNAT)                                esperado: ip-del-cliente   obtenido: ip-del-cliente   OK
+       Registro: [pod/agr-proxy-rp-78f6f549f-jcrcj/agr-proxy-rp] 192.168.32.4 [13/Dec/2026:05:43:19 +0000] "GET /api/health?marca=s4-1797140599-29337" 200 15 0.000 rid=da7de63ef6a7ba1ffc94fbb6a0711efc urt=0.001 up=10.42.0.27:8080
+       (20 s de espera: el login de S1 ocupó un cupo del límite por IP)
+Ataque por una sola réplica (A = 127.0.0.1). Con NODE_IP2 se prueba también el reparto entre réplicas.
+1      1001 clave errada, intento 1                                 esperado: 401              obtenido: 401              OK
+2      1001 clave errada, intento 2                                 esperado: 401              obtenido: 401              OK
+3      1001 clave errada, intento 3                                 esperado: 401              obtenido: 401              OK
+4      1001 clave errada, intento 4                                 esperado: 401              obtenido: 401              OK
+5      1001 5.º fallo: la cuenta se bloquea                        esperado: 423              obtenido: 423              OK
+6      1001 clave CORRECTA durante el bloqueo                       esperado: 423              obtenido: 423              OK
+7      7.º intento seguido, otro documento (1002)                  esperado: 429              obtenido: 401              FALLA
+8      8.º intento seguido, otro documento (1003)                  esperado: 429              obtenido: 401              FALLA
+Estado en agr-auth-db (documento, intentos fallidos, bloqueada):
+       1001 5 t
+       1002 1 f
+       1003 1 f
+       1004 0 f
+       1005 0 f
+S4.3   Contadores en agr-auth-db (lo rechazado por el proxy no cuenta) esperado: coinciden        obtenido: distintos        FALLA
+Respuestas 429 de /api/auth/login por réplica del proxy (últimos 3 min):
+       Cuentas 1001–1005 restauradas (failed_attempts = 0, sin bloqueo).
+
+==================================================================================================================
+Resultado: 36 de 39 comprobaciones cumplen.
+(Si en S4 aparece 401 donde se esperaba 429, pasaron más de 12 s entre intentos: vuelva a correr con SOLO=s4.)

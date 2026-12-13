@@ -1,0 +1,84 @@
+Matriz de alcanzabilidad entre pods · AGORA en Kubernetes (Prototipo 4, S3)
+2026-12-13 00:44:40 -0500 · rama p4-maicol (c9415da)
+Clúster: k3d-agora-p4 · v1.30.4+k3s1
+Nodos: k3d-agora-p4-agent-0(Ready) k3d-agora-p4-server-0(Ready) 
+NetworkPolicies en agora: 22
+  NAME                     POD-SELECTOR           AGE
+  agr-admin-fr             app=agr-admin-fr       18m
+  agr-audit-db             app=agr-audit-db       18m
+  agr-audit-lo             app=agr-audit-lo       18m
+  agr-auth-db              app=agr-auth-db        18m
+  agr-auth-lo              app=agr-auth-lo        18m
+  agr-broker-as            app=agr-broker-as      18m
+  agr-cache-db             app=agr-cache-db       18m
+  agr-election-lo          app=agr-election-lo    18m
+  agr-elections-db         app=agr-elections-db   18m
+  agr-gateway-or-egress    app=agr-gateway-or     18m
+  agr-gateway-or-ingress   app=agr-gateway-or     18m
+  agr-interop-io           app=agr-interop-io     18m
+  agr-proxy-rp             app=agr-proxy-rp       18m
+  agr-results-db           app=agr-results-db     18m
+  agr-results-lo           app=agr-results-lo     18m
+  agr-vote-lo              app=agr-vote-lo        18m
+  agr-voter-lo             app=agr-voter-lo       18m
+  agr-voters-db            app=agr-voters-db      18m
+  agr-votes-db             app=agr-votes-db       18m
+  agr-web-fr               app=agr-web-fr         18m
+  allow-dns                <none>                 18m
+  default-deny             <none>                 18m
+
+Pod de origen de cada fila:
+  agr-proxy-rp      agr-proxy-rp-78f6f549f-2kpkg
+  agr-web-fr        agr-web-fr-65449576bc-bt8j6
+  agr-interop-io    agr-interop-io-6f6d7cfccc-t4zfq
+  agr-gateway-or    agr-gateway-or-594c4dfcf5-5pmqf
+  agr-auth-lo       agr-auth-lo-c8b6c46d9-c62f7
+  agr-voter-lo      agr-voter-lo-847d8586db-dlcjn
+  agr-election-lo   agr-election-lo-6d5c6977f-nzjkb
+  agr-vote-lo       agr-vote-lo-84d985b8bf-cvccd
+  agr-results-lo    agr-results-lo-94df89ccc-8zqnq
+  agr-audit-lo      agr-audit-lo-5c5c7dfd45-lqzj9
+  agr-auth-db       agr-auth-db-0
+  agr-voters-db     agr-voters-db-0
+  agr-elections-db  agr-elections-db-0
+  agr-votes-db      agr-votes-db-0
+  agr-results-db    agr-results-db-0
+  agr-audit-db      agr-audit-db-0
+  agr-broker-as     agr-broker-as-0
+  agr-admin-fr      probe-admin-s3004342 (agora)
+  intruso           probe-intruso-s3004342 (agora)
+  otro-ns           probe-otro-ns-s3004342 (default)
+
+Leyenda: F#=flujo permitido abierto · P=entrada pública (proxy:443, abierta a todo origen)
+         X=camino NO autorizado (por nombre) · X*=solo por IP de pod · .=bloqueado · -=mismo componente
+
+origen \ destino proxy   web     interop gw      auth    voter   elec    vote    res     audit   authDB  votrsDB elecDB  votesDB resDB   audDB   broker  dns  internet
+agr-proxy-rp     -       F21     F23     F22     .       .       .       .       .       .       .       .       .       .       .       .       .       sí  no
+agr-web-fr       .       -       .       F3      .       .       .       .       .       .       .       .       .       .       .       .       .       sí  no
+agr-interop-io   .       .       -       F24     .       .       .       .       .       .       .       .       .       .       .       .       .       sí  no
+agr-gateway-or   .       .       .       -       F5      F6      F7      F8      F9      F10     .       .       .       .       .       .       .       sí  no
+agr-auth-lo      .       .       .       .       -       .       .       .       .       .       F11     .       .       .       .       .       .       sí  no
+agr-voter-lo     .       .       .       .       .       -       .       .       .       .       .       F13     .       .       .       .       .       sí  no
+agr-election-lo  .       .       .       .       .       .       -       .       .       .       .       .       F12     .       .       .       .       sí  no
+agr-vote-lo      .       .       .       .       .       .       .       -       .       .       .       .       .       F14     .       .       F17     sí  no
+agr-results-lo   .       .       .       .       .       .       .       .       -       .       .       .       .       .       F15     .       F18     sí  no
+agr-audit-lo     .       .       .       .       .       .       .       .       .       -       .       .       .       .       .       F16     F19     sí  no
+agr-auth-db      .       .       .       .       .       .       .       .       .       .       -       .       .       .       .       .       .       sí  no
+agr-voters-db    .       .       .       .       .       .       .       .       .       .       .       -       .       .       .       .       .       sí  no
+agr-elections-db .       .       .       .       .       .       .       .       .       .       .       .       -       .       .       .       .       sí  no
+agr-votes-db     .       .       .       .       .       .       .       .       .       .       .       .       .       -       .       .       .       sí  no
+agr-results-db   .       .       .       .       .       .       .       .       .       .       .       .       .       .       -       .       .       sí  no
+agr-audit-db     .       .       .       .       .       .       .       .       .       .       .       .       .       .       .       -       .       sí  no
+agr-broker-as    .       .       .       .       .       .       .       .       .       .       .       .       .       .       .       .       -       sí  no
+agr-admin-fr     .       .       .       F4      .       .       .       .       .       .       .       .       .       .       .       .       .       sí  no
+intruso          .       .       .       .       .       .       .       .       .       .       .       .       .       .       .       .       .       sí  no
+otro-ns          P       .       .       .       .       .       .       .       .       .       .       .       .       .       .       .       .       sí  SÍ
+
+Resumen
+  Orígenes probados:                         20
+  Flujos permitidos abiertos (F):            21
+  Entrada pública proxy:443 (P):             1
+  Caminos NO autorizados abiertos (X):       0
+  Pares bloqueados:                          301
+  Orígenes que resuelven el DNS del clúster: 20 de 20
+  Orígenes con salida a internet:            1 de 20

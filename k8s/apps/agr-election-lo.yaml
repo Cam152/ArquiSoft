@@ -29,7 +29,7 @@ metadata:
     app: agr-election-lo
     app.kubernetes.io/part-of: agora
 spec:
-  replicas: 2
+  replicas: 3   # PLAN_P4: 3 réplicas sin estado en memoria (R1 Load Balancer); la caché vive en agr-cache-db
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -94,6 +94,24 @@ spec:
             # Dos workers por pod dejan un máximo de 80 en total (límite por defecto de PostgreSQL: 100).
             - name: UVICORN_WORKERS
               value: "2"
+            # Con 3 réplicas × 2 workers, un pool de 5 + 5 deja como máximo 60 conexiones (PostgreSQL acepta 100).
+            - name: DB_POOL_SIZE
+              value: "5"
+            - name: DB_MAX_OVERFLOW
+              value: "5"
+            # R2 · Cache-Aside (app/cache.py). Se apaga sin reconstruir la imagen:
+            #   kubectl -n agora set env deploy/agr-election-lo CACHE_ENABLED=false
+            - name: CACHE_ENABLED
+              value: "true"
+            - name: CACHE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: CACHE_DB_PASSWORD
+            - name: CACHE_URL
+              value: redis://:$(CACHE_DB_PASSWORD)@agr-cache-db:6379/0
+            - name: CACHE_TTL_SECONDS
+              value: "5"
           # El puerto solo se abre cuando el arranque (espera de la BD, tablas, datos) termina.
           startupProbe:
             tcpSocket:

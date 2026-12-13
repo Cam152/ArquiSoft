@@ -33,6 +33,14 @@ exec > >(tee "$OUT_DIR/evidencia_cf2_${RUN_ID}.txt") 2>&1
 
 FAIL=0
 k() { kubectl -n "$NS" "$@"; }
+
+# Con las NetworkPolicies de S3 (default-deny) los pods de prueba no llegan a nada: se abre un permiso TEMPORAL solo para
+# los pods con agora-prueba=carga y se borra al terminar (p4/cf1/netpol-pruebas.yaml). Un pod recién creado tarda unos
+# segundos en quedar en las reglas de kube-router; por eso cada pod de prueba espera NETPOL_WAIT s (8) antes de medir.
+NETPOL_WAIT="${NETPOL_WAIT:-8}"
+NETPOL_PRUEBAS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/cf1/netpol-pruebas.yaml"
+k apply -f "$NETPOL_PRUEBAS" >/dev/null
+trap 'k delete -f "$NETPOL_PRUEBAS" --ignore-not-found >/dev/null 2>&1' EXIT
 say() { echo; echo "== $* =="; }
 check() { local desc="$1"; shift; if "$@"; then echo "OK     $desc"; else echo "FALLA  $desc"; FAIL=$((FAIL + 1)); fi; }
 
@@ -53,6 +61,7 @@ incluster() { # <nombre> <imagen> <comando...>
   # Crea un pod temporal que permanece activo.
   k run "$name" \
     --restart=Never \
+    --labels=agora-prueba=carga \
     --image="$image" \
     --command -- sleep 3600 >/dev/null || return 1
 
@@ -63,6 +72,7 @@ incluster() { # <nombre> <imagen> <comando...>
     k delete pod "$name" --ignore-not-found --wait=false >/dev/null 2>&1
     return 1
   fi
+  sleep "$NETPOL_WAIT"   # que kube-router incluya el pod nuevo en las NetworkPolicies
 
   # Ejecuta el comando y conserva su código de salida.
   k exec "$name" -- "$@"

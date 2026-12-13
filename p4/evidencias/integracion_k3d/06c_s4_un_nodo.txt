@@ -1,0 +1,34 @@
+AGORA · Prototipo 4 · Seguridad del borde en k3s (S1, S2 y S4)
+Fecha: 2026-12-13 00:49:44 -0500 · Entrada: 192.168.32.2:443 · Namespace: agora
+Réplicas del proxy:
+       agr-proxy-rp-78f6f549f-2kpkg  nodo k3d-agora-p4-agent-0  IP 10.42.0.11  lista true
+       agr-proxy-rp-78f6f549f-jcrcj  nodo k3d-agora-p4-server-0  IP 10.42.1.12  lista true
+==================================================================================================================
+
+== S4 · Fuerza bruta contra el inicio de sesión ==
+S4.1   externalTrafficPolicy del Service agr-proxy-rp               esperado: Local            obtenido: Local            OK
+S4.2   IP que ve el proxy (sin SNAT)                                esperado: ip-del-cliente   obtenido: ip-del-cliente   OK
+       Registro: [pod/agr-proxy-rp-78f6f549f-jcrcj/agr-proxy-rp] 192.168.32.1 [13/Dec/2026:05:49:44 +0000] "GET /api/health?marca=s4-1797140984-10316" 200 15 0.001 rid=5aa46adc4eba6d72dfcb226124cfedbc urt=0.000 up=10.42.0.27:8080
+Ataque por una sola réplica (A = 192.168.32.2). Con NODE_IP2 se prueba también el reparto entre réplicas.
+1      1001 clave errada, intento 1                                 esperado: 401              obtenido: 401              OK
+2      1001 clave errada, intento 2                                 esperado: 401              obtenido: 401              OK
+3      1001 clave errada, intento 3                                 esperado: 401              obtenido: 401              OK
+4      1001 clave errada, intento 4                                 esperado: 401              obtenido: 401              OK
+5      1001 5.º fallo: la cuenta se bloquea                        esperado: 423              obtenido: 423              OK
+6      1001 clave CORRECTA durante el bloqueo                       esperado: 423              obtenido: 423              OK
+7      7.º intento seguido, otro documento (1002)                  esperado: 429              obtenido: 429              OK
+8      8.º intento seguido, otro documento (1003)                  esperado: 429              obtenido: 429              OK
+Estado en agr-auth-db (documento, intentos fallidos, bloqueada):
+       1001 5 t
+       1002 0 f
+       1003 0 f
+       1004 0 f
+       1005 0 f
+S4.3   Contadores en agr-auth-db (lo rechazado por el proxy no cuenta) esperado: coinciden        obtenido: coinciden        OK
+Respuestas 429 de /api/auth/login por réplica del proxy (últimos 3 min):
+             2 agr-proxy-rp-78f6f549f-jcrcj
+       Cuentas 1001–1005 restauradas (failed_attempts = 0, sin bloqueo).
+
+==================================================================================================================
+Resultado: 11 de 11 comprobaciones cumplen.
+(Si en S4 aparece 401 donde se esperaba 429, pasaron más de 12 s entre intentos: vuelva a correr con SOLO=s4.)

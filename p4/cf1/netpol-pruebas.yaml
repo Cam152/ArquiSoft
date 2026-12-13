@@ -1,0 +1,76 @@
+# Permiso TEMPORAL para los pods de prueba de CF1 y CF2 (verificar-cf1.sh y verificar-cf2.sh).
+#
+# Con las NetworkPolicies de S3 (k8s/policies/, default-deny) un pod sin etiquetas es un "intruso" y no llega a ningún
+# componente (B14 de p4/seguridad/s3/). Los generadores de carga de CF1 y CF2 son justamente pods nuevos en el
+# namespace, así que sus peticiones fallaban todas. En lugar de abrir S3, los scripts aplican este archivo al empezar y
+# lo borran al terminar (trap EXIT): solo los pods con la etiqueta agora-prueba=carga pueden llamar al gateway (8080) y
+# a la web (3000), mientras dura la prueba. Es el mismo camino que usa el tráfico real (el proxy entra por esos puertos).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pruebas-carga-salida
+  namespace: agora
+  labels:
+    agora-prueba: temporal
+spec:
+  podSelector:
+    matchLabels:
+      agora-prueba: carga
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: agr-gateway-or
+      ports:
+        - protocol: TCP
+          port: 8080
+    - to:
+        - podSelector:
+            matchLabels:
+              app: agr-web-fr
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pruebas-carga-gateway
+  namespace: agora
+  labels:
+    agora-prueba: temporal
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-gateway-or
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              agora-prueba: carga
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pruebas-carga-web
+  namespace: agora
+  labels:
+    agora-prueba: temporal
+spec:
+  podSelector:
+    matchLabels:
+      app: agr-web-fr
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              agora-prueba: carga
+      ports:
+        - protocol: TCP
+          port: 3000

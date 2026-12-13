@@ -1,0 +1,37 @@
+# Prueba de integración de la rama `p4-maicol` (k3d)
+
+**Qué se probó.** La rama completa: `main` (Cristian, David, Esteban y Miguel), `p4/camilo` (S3, S5 e IO1) recién integrada y lo mío del PLAN_P4 (R2 Cache-Aside y las pruebas de rendimiento). Se desplegó con los mismos manifiestos (`k8s/`) y se corrieron **los scripts de verificación de cada compañero sin cambiar lo que comprueban**.
+
+**Dónde.** En un clúster **k3d** `agora-p4` de 2 nodos (`server-0` con `agora-data=true` y `agent-0`), en un solo equipo. Traefik estaba apagado y el proxy publicado en `https://localhost:9443`. Las 11 imágenes se construyeron desde esta rama (`agora-p4/<componente>:local`) y se importaron al clúster con un overlay de kustomize que solo cambia los nombres de imagen. **No reemplaza la prueba en el clúster físico de dos equipos del PLAN_P4 §6**: los tiempos y las cifras de carga solo validan que todo funciona.
+
+## Resultado
+
+| # | Qué | Script (autor) | Resultado | Archivo |
+|---|---|---|---|---|
+| 1 | Flujo completo por HTTPS: web, login, voto, resultados, SSE, CLI, IO1 y auditoría | `p4/probar-flujo-k8s.sh` (Camilo) | **8/8** | [01](01_flujo_https.txt) |
+| 2 | **R2 Cache-Aside** | comandos de [02](02_cache_aside.txt) (Maicol) | **Todo OK**: MISS → HIT desde otra réplica; TTL 5 s; editar con la CLI invalida (otra réplica da MISS con el nombre nuevo); `CACHE_ENABLED=false` da BYPASS sin reconstruir; con `agr-cache-db` en 0 réplicas, BYPASS y HTTP 200 por el proxy; F25: el gateway no llega a la caché | [02](02_cache_aside.txt) |
+| 3 | C1 Hot Spare (CF1): réplicas, nodos distintos, matar pods con carga | `p4/cf1/verificar-cf1.sh` (Miguel) | **26 OK, 0 fallas**. Gateway, election y web: **0 % de error** al matar una réplica (recuperación en 7, 2 y 11 s). `agr-results-lo` (1 réplica, Recreate): 3,2 % durante 11 s, como se espera. Auditoría: cadena válida antes y después | [03](03_cf1_replicacion.txt) |
+| 4 | C2 Service Discovery (CF2): DNS, endpoints, réplicas que cambian | `p4/cf2/verificar-cf2.sh` (Miguel) | **62 OK, 0 fallas** | [04](04_cf2_service_discovery.txt) |
+| 5 | I1 Interoperabilidad (IO1): sistema externo con solo el contrato, Schemathesis y 503 RFC 9457 | `p4/io1/verificar-io1.sh` (Camilo) | **0 fallas**: C1–C6 y E1–E5 OK; Schemathesis **359/359**; sin `agr-results-lo`, 503 + `Retry-After`, y HTTP 200 a los 10 s de devolver la réplica | [05](05_io1_interoperabilidad.txt) |
+| 6 | S1 TLS, S2 proxy inverso, S4 límites (borde) | `p4/seguridad/verificar-borde-k8s.sh` (Cristian) | **S1 14/14, S2 12/12.** S4 por `localhost:9443`: 8/11, con 429 esperado y 401 obtenido (ver nota 1). **S4 por la IP de un nodo: 11/11** | [06](06_s1_s2_s4_borde.txt), [06c](06c_s4_un_nodo.txt) |
+| 7 | S3 segmentación de red: matriz de 20 orígenes × 19 destinos | `p4/seguridad/s3/` (Cristian y Camilo) | **21 flujos F abiertos, 0 caminos X no autorizados, 301 pares bloqueados**; el único origen con internet es `otro-ns`, un pod de otro namespace sin políticas (control) | [07](07_s3_matriz.txt) |
+| 8 | Pruebas unitarias | pytest, go test, node --test | election **20/20** (8 nuevas de caché), interop 29/29, gateway 47/47 (Node 22, el de CI), vote y admin OK | [08](08_pruebas_unitarias.txt) |
+| 9 | Pruebas de rendimiento: línea base, R1 y R2 (herramienta) | `p4/perf/run-all.sh` (Maicol) | Las 8 corridas, gráficas y `RESUMEN.md` sin errores; ver la sección siguiente | [09_rendimiento/](09_rendimiento/results/RESUMEN.md) |
+
+## Notas
+
+1. **S4 por `localhost:9443` en k3d.** k3d pone delante su propio balanceador (`serverlb`), que reparte las conexiones entre los proxies de los dos nodos. Cada Nginx lleva su propio contador `limit_req` (5 r/m, burst 5), así que el cliente tuvo el doble de cupo y los intentos 7 y 8 llegaron a auth (401). Los registros lo muestran: 4 logins en cada proxy. En el clúster físico el cliente entra por la IP de un nodo y, con `externalTrafficPolicy: Local`, lo atiende el proxy de ese nodo. Contra la IP de un nodo (`NODE_IP=192.168.32.2 PUERTO=443`) S4 pasa 11/11. Para el artefacto de S4 (Cristian): **el límite es por réplica del proxy, no global**. Un cliente que reparta sus peticiones entre nodos tiene N veces el cupo.
+2. **Correcciones necesarias para que los scripts corrieran con S3 activo** (incluidas en la rama):
+   - `p4/cf1/verificar-cf1.sh` y `p4/cf2/verificar-cf2.sh`. Sus pods de carga no tienen etiquetas, así que con el default-deny de S3 son "intrusos" y el 100 % de sus peticiones fallaba. Ahora aplican un permiso **temporal** ([`p4/cf1/netpol-pruebas.yaml`](../../cf1/netpol-pruebas.yaml)), solo para pods con `agora-prueba=carga` y solo hacia gateway:8080 y web:3000, y lo borran al terminar. Además esperan 8 s (`NETPOL_WAIT`) a que kube-router incluya el pod nuevo en las reglas. Lo que comprueban no cambió.
+   - `p4/io1/crear-secret-interop.sh`. Con `pipefail`, `tr … | head -c 32` sale con SIGPIPE (141) y el script terminaba sin crear el Secret ni avisar. Se arregló con `|| true`.
+   - `k8s/tools/agora.sh` (nuevo): la CLI de administración como pod de un solo uso. Lleva la etiqueta `app=agr-admin-fr` para que S3 le permita llegar al gateway, y la misma espera por las políticas de red.
+3. **Lo que necesita el equipo para correr IO1:** `python3` con `pyyaml` y `jsonschema`, y `st` (schemathesis), en el PATH (`PY=python3`).
+4. **Disco del equipo de pruebas.** Con el disco al 88 %, el recolector de imágenes de kubelet (umbral 85 %) borró del nodo `server-0` imágenes que no estaban en uso, y una réplica nueva del gateway quedó en `ImagePullBackOff`. En k3d se solucionó reimportándolas y fijándolas (`ctr images label … io.cri-containerd.pinned=pinned`). En el clúster físico las imágenes vienen de GHCR, así que solo hay que vigilar el espacio en disco.
+
+## Rendimiento (validación de la herramienta, no la medición oficial)
+
+Corrida corta: `REPEAT=1 R1_LEVELS=50,200,500 R2_LEVELS=10,25,50 LEVEL_DURATION=20s VOTERS=10000 p4/perf/run-all.sh`, con k6 en el mismo equipo que el clúster. Resultado completo en [09_rendimiento/results/RESUMEN.md](09_rendimiento/results/RESUMEN.md) y gráficas en [09_rendimiento/charts/](09_rendimiento/charts/). **0 % de error en las 8 corridas.**
+
+- **R2 Cache-Aside** (3 réplicas, lectura, 500 VUs): **909 req/s con caché frente a 674 sin ella (×1,35)**; p95 de 521 ms a **184 ms**; CPU promedio de `agr-elections-db` de 273 m a **13 m**; **99,8 % de HIT** (27 403 HIT y 64 MISS). La caché se cambió con `kubectl set env`, sin reconstruir. El efecto se nota aun en un solo equipo porque la caché quita trabajo (las consultas a PostgreSQL), no reparte el que hay.
+- **R1 Load Balancer.** El reparto de Cristian (`p4/rd1/reparto-por-replica.sh`) **cumple** con 2 réplicas (48,3 / 51,7 %) y con 3 (32,6 / 33,7 / 33,7 %), con 0 errores 5xx. Lo que **no se puede medir aquí** es la escalabilidad: con 1, 2 y 3 réplicas la capacidad fue 722, 474 y 652 req/s, porque todas las réplicas y k6 comparten la misma CPU, así que más réplicas no dan más máquina. El nivel de 200 VUs con 2 réplicas (p95 1,45 s) se ve como un valor atípico de ese equipo compartido. **La medición de R1 tiene que hacerse en los dos equipos del clúster físico** (PLAN_P4 §6, con REPEAT=2).
+- **Bug de configuración encontrado:** `r2-write.js` le da a cada VU un bloque de `ITER_CAP=200` votantes, así que hacen falta **VOTERS ≥ VUs máximos × 200**. Con 5000 y 50 VUs la prueba de voto se abortó a los 25 VUs. Con los valores por defecto (40 000 votantes y 200 VUs) alcanza justo. Si se sube R2_LEVELS, hay que subir VOTERS.

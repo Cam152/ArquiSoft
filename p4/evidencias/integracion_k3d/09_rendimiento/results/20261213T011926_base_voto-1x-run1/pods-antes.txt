@@ -1,0 +1,25 @@
+NAME                               READY   STATUS    RESTARTS   AGE     IP            NODE                    NOMINATED NODE   READINESS GATES
+agr-audit-db-0                     1/1     Running   0          53m     10.42.1.23    k3d-agora-p4-server-0   <none>           <none>
+agr-audit-lo-854d998755-8mq6h      1/1     Running   0          14m     10.42.0.90    k3d-agora-p4-agent-0    <none>           <none>
+agr-auth-db-0                      1/1     Running   0          53m     10.42.1.19    k3d-agora-p4-server-0   <none>           <none>
+agr-auth-lo-67f4f78548-4wfkx       1/1     Running   0          14m     10.42.0.87    k3d-agora-p4-agent-0    <none>           <none>
+agr-auth-lo-67f4f78548-gjtjh       1/1     Running   0          14m     10.42.1.37    k3d-agora-p4-server-0   <none>           <none>
+agr-broker-as-0                    1/1     Running   0          53m     10.42.1.22    k3d-agora-p4-server-0   <none>           <none>
+agr-cache-db-6c9cbf6ddc-2bx6x      1/1     Running   0          48m     10.42.0.25    k3d-agora-p4-agent-0    <none>           <none>
+agr-election-lo-5945d557c6-2n74k   1/1     Running   0          2m31s   10.42.1.47    k3d-agora-p4-server-0   <none>           <none>
+agr-elections-db-0                 1/1     Running   0          53m     10.42.1.20    k3d-agora-p4-server-0   <none>           <none>
+agr-gateway-or-6b45d8c676-hqvqd    1/1     Running   0          14m     10.42.0.91    k3d-agora-p4-agent-0    <none>           <none>
+agr-interop-io-6f6d7cfccc-t4zfq    1/1     Running   0          53m     10.42.0.5     k3d-agora-p4-agent-0    <none>           <none>
+agr-interop-io-6f6d7cfccc-t8vtn    1/1     Running   0          53m     10.42.1.8     k3d-agora-p4-server-0   <none>           <none>
+agr-proxy-rp-66db89bd89-k9kns      1/1     Running   0          2m49s   10.42.1.46    k3d-agora-p4-server-0   <none>           <none>
+agr-proxy-rp-66db89bd89-klkhr      1/1     Running   0          2m38s   10.42.0.112   k3d-agora-p4-agent-0    <none>           <none>
+agr-results-db-0                   1/1     Running   0          53m     10.42.1.24    k3d-agora-p4-server-0   <none>           <none>
+agr-results-lo-5d967cbb65-7nlnw    1/1     Running   0          14m     10.42.0.89    k3d-agora-p4-agent-0    <none>           <none>
+agr-vote-lo-74c569c7f7-p5sdc       1/1     Running   0          14m     10.42.0.88    k3d-agora-p4-agent-0    <none>           <none>
+agr-vote-lo-74c569c7f7-zkkwg       1/1     Running   0          14m     10.42.1.36    k3d-agora-p4-server-0   <none>           <none>
+agr-voter-lo-585df95646-2bv9g      1/1     Running   0          14m     10.42.0.92    k3d-agora-p4-agent-0    <none>           <none>
+agr-voter-lo-585df95646-7wzn2      1/1     Running   0          14m     10.42.1.33    k3d-agora-p4-server-0   <none>           <none>
+agr-voters-db-0                    1/1     Running   0          53m     10.42.1.26    k3d-agora-p4-server-0   <none>           <none>
+agr-votes-db-0                     1/1     Running   0          53m     10.42.1.25    k3d-agora-p4-server-0   <none>           <none>
+agr-web-fr-548bf48584-6kmzs        1/1     Running   0          14m     10.42.0.86    k3d-agora-p4-agent-0    <none>           <none>
+agr-web-fr-548bf48584-hgrwl        1/1     Running   0          14m     10.42.1.35    k3d-agora-p4-server-0   <none>           <none>

@@ -1,0 +1,11 @@
+# lb_lectura-3x-run1 · https://localhost:9443/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  50      1922      96.1      22.0      79.0     150.1      0.00    1922/1922
+ 200      6896     344.8      63.8     235.0     347.6      0.00    6896/6896
+ 500     13032     651.6     251.3     552.6    1312.3      0.00    13032/13032
+       50 VUs · GET /elections       p50 22.5 ms · p95 101.8 ms · p99 195.4 ms · error 0.00 %
+       50 VUs · GET /results/{id}    p50 21.6 ms · p95 64.0 ms · p99 97.2 ms · error 0.00 %
+      200 VUs · GET /results/{id}    p50 56.9 ms · p95 190.5 ms · p99 268.7 ms · error 0.00 %
+      200 VUs · GET /elections       p50 75.8 ms · p95 262.4 ms · p99 420.6 ms · error 0.00 %
+      500 VUs · GET /results/{id}    p50 242.2 ms · p95 478.2 ms · p99 933.7 ms · error 0.00 %
+      500 VUs · GET /elections       p50 261.1 ms · p95 694.2 ms · p99 1361.6 ms · error 0.00 %

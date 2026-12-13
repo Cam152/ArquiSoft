@@ -1,0 +1,15 @@
+# Pruebas unitarias de los componentes tocados en el P4 · 2026-12-13T00:33:19-05:00 · rama p4-maicol
+(en contenedores, con las versiones de la CI: Node 22, Python 3.12, Go 1.23)
+
+agr-gateway-or (Node 22, npm test + typecheck): 47/47
+agr-election-lo (pytest, incluye 8 de Cache-Aside): 20 passed, 2 warnings in 0.76s
+agr-interop-io (pytest): 29 passed in 0.61s
+
+agr-vote-lo (go test):
+ok  	vote-service/internal/handler	0.004s
+ok  	vote-service/internal/outbox	0.017s
+ok  	vote-service/internal/publisher	0.002s
+ok  	vote-service/internal/service	0.002s
+
+agr-admin-fr (go test):
+ok  	agora-admin/internal/commands	0.011s

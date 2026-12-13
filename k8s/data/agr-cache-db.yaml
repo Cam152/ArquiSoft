@@ -1,0 +1,77 @@
+# agr-cache-db · R2 Cache-Aside (PLAN_P4 §1; David lidera, Maicol colabora y prueba). Redis delante de PostgreSQL para
+# las lecturas de agr-election-lo (agr-election-lo/app/cache.py).
+#
+# Es una caché, no una base: no guarda nada en disco (sin RDB ni AOF) y si el pod se pierde agr-election-lo lee de
+# agr-elections-db mientras vuelve (falla abierta, X-Cache: BYPASS). Por eso es un Deployment sin volumen y no un
+# StatefulSet. maxmemory con allkeys-lru: nunca crece sin límite; las entradas además vencen a los 5 s (TTL).
+# Solo agr-election-lo puede conectarse (NetworkPolicy F25 en k8s/policies/) y además pide clave (CACHE_DB_PASSWORD).
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-cache-db
+  namespace: agora
+  labels:
+    app: agr-cache-db
+    app.kubernetes.io/part-of: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-cache-db
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agr-cache-db
+  namespace: agora
+  labels:
+    app: agr-cache-db
+    app.kubernetes.io/part-of: agora
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agr-cache-db
+  template:
+    metadata:
+      labels:
+        app: agr-cache-db
+        app.kubernetes.io/part-of: agora
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          command:
+            - sh
+            - -c
+            - >-
+              exec redis-server --save "" --appendonly no
+              --maxmemory 64mb --maxmemory-policy allkeys-lru
+              --requirepass "$REDISCLI_AUTH"
+          ports:
+            - name: redis
+              containerPort: 6379
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: agora-credentials
+                  key: CACHE_DB_PASSWORD
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

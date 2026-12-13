@@ -43,6 +43,14 @@ exec > >(tee "$OUT_DIR/evidencia_cf1_${RUN_ID}.txt") 2>&1
 
 FAIL=0
 k() { kubectl -n "$NS" "$@"; }
+
+# Con las NetworkPolicies de S3 (default-deny) los pods de prueba no llegan a nada: se abre un permiso TEMPORAL solo para
+# los pods con agora-prueba=carga y se borra al terminar (p4/cf1/netpol-pruebas.yaml). Un pod recién creado tarda unos
+# segundos en quedar en las reglas de kube-router; por eso cada pod de prueba espera NETPOL_WAIT s (8) antes de medir.
+NETPOL_WAIT="${NETPOL_WAIT:-8}"
+NETPOL_PRUEBAS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/cf1/netpol-pruebas.yaml"
+k apply -f "$NETPOL_PRUEBAS" >/dev/null
+trap 'k delete -f "$NETPOL_PRUEBAS" --ignore-not-found >/dev/null 2>&1' EXIT
 say() { echo; echo "== $* =="; }
 check() { local desc="$1"; shift; if "$@"; then echo "OK     $desc"; else echo "FALLA  $desc"; FAIL=$((FAIL + 1)); fi; }
 
@@ -95,8 +103,8 @@ done
 start_load() { # <nombre> <url> <segundos>
   local name="$1" url="$2" secs="$3"
   k delete pod "$name" --ignore-not-found --wait=true >/dev/null
-  k run "$name" --restart=Never --image="$CURL_IMAGE" --command -- sh -c \
-    "end=\$(( \$(date +%s) + $secs )); while [ \$(date +%s) -lt \$end ]; do c=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 '$url'); echo \"\$(date +%s) \${c:-000}\"; sleep 0.1; done" >/dev/null
+  k run "$name" --restart=Never --labels=agora-prueba=carga --image="$CURL_IMAGE" --command -- sh -c \
+    "sleep $NETPOL_WAIT; end=\$(( \$(date +%s) + $secs )); while [ \$(date +%s) -lt \$end ]; do c=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 '$url'); echo \"\$(date +%s) \${c:-000}\"; sleep 0.1; done" >/dev/null
 }
 finish_load() { # <nombre> <archivo> <segundos>
   local name="$1" file="$2" secs="$3"
@@ -146,8 +154,8 @@ kill_test agr-results-lo "http://agr-gateway-or:8080/results/1" 1
 say "5b. Cold Spare: agr-audit-lo (un solo escritor; Kubernetes crea el pod de reemplazo)"
 KEY="$(k get secret agora-credentials -o jsonpath='{.data.ADMIN_API_KEY}' | base64 -d)"
 verify_chain() {
-  k run verify-audit --rm -i --restart=Never --quiet --image="$CURL_IMAGE" --command -- \
-    curl -s --max-time 10 -H "X-API-Key: $KEY" http://agr-gateway-or:8080/admin/audit/verify
+  k run verify-audit --rm -i --restart=Never --quiet --labels=agora-prueba=carga --image="$CURL_IMAGE" --command -- \
+    sh -c "sleep $NETPOL_WAIT; curl -s --max-time 10 -H 'X-API-Key: $KEY' http://agr-gateway-or:8080/admin/audit/verify"
 }
 echo "Cadena antes:"; verify_chain; echo
 pod="$(k get pods -l app=agr-audit-lo -o jsonpath='{.items[0].metadata.name}')"

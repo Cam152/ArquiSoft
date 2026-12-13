@@ -43,6 +43,7 @@ else
     --from-literal=AUDIT_DB_USER="${AUDIT_DB_USER:-audit}" \
     --from-literal=AUDIT_DB_PASSWORD="${AUDIT_DB_PASSWORD:-$(rand 24)}" \
     --from-literal=RESULTS_DB_PASSWORD="${RESULTS_DB_PASSWORD:-$(rand 24)}" \
+    --from-literal=CACHE_DB_PASSWORD="${CACHE_DB_PASSWORD:-$(rand 24)}" \
     --from-literal=BROKER_USER="${BROKER_USER:-agora}" \
     --from-literal=BROKER_PASSWORD="${BROKER_PASSWORD:-$(rand 24)}" \
     --from-literal=JWT_SECRET="${JWT_SECRET:-$(rand 48)}" \
@@ -50,6 +51,14 @@ else
     --from-literal=ADMIN_API_KEY="${ADMIN_API_KEY:-$(rand 32)}" \
     --from-literal=AUDIT_CHAIN_KEY="${AUDIT_CHAIN_KEY:-$(rand 48)}" \
     | kubectl apply -f -
+fi
+
+# R2 · Cache-Aside (P4): un Secret creado antes no tiene la clave de agr-cache-db. Se agrega sin tocar las demás
+# (la caché no guarda datos en disco, así que su clave se puede crear o cambiar en cualquier momento).
+if ! k get secret agora-credentials -o jsonpath='{.data.CACHE_DB_PASSWORD}' | grep -q .; then
+  echo "Agregando CACHE_DB_PASSWORD al Secret agora-credentials (agr-cache-db)..."
+  k patch secret agora-credentials --type merge \
+    -p "{\"stringData\":{\"CACHE_DB_PASSWORD\":\"${CACHE_DB_PASSWORD:-$(rand 24)}\"}}"
 fi
 
 # ---------------------------------------------------------------------------------------------

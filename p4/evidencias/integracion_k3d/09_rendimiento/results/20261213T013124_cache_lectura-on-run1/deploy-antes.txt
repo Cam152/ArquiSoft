@@ -1,0 +1,16 @@
+NAME              READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS        IMAGES                           SELECTOR
+agr-audit-lo      1/1     1            1           65m   agr-audit-lo      agora-p4/agr-audit-lo:local      app=agr-audit-lo
+agr-auth-lo       2/2     2            2           65m   agr-auth-lo       agora-p4/agr-auth-lo:local       app=agr-auth-lo
+agr-cache-db      1/1     1            1           65m   redis             redis:7-alpine                   app=agr-cache-db
+agr-election-lo   3/3     3            3           65m   agr-election-lo   agora-p4/agr-election-lo:local   app=agr-election-lo
+agr-gateway-or    3/3     3            3           65m   agr-gateway-or    agora-p4/agr-gateway-or:local    app=agr-gateway-or
+agr-interop-io    2/2     2            2           65m   agr-interop-io    agora-p4/agr-interop-io:local    app=agr-interop-io
+agr-proxy-rp      2/2     2            2           65m   agr-proxy-rp      agora-p4/agr-proxy-rp:local      app=agr-proxy-rp
+agr-results-lo    1/1     1            1           65m   agr-results-lo    agora-p4/agr-results-lo:local    app=agr-results-lo
+agr-vote-lo       2/2     2            2           65m   agr-vote-lo       agora-p4/agr-vote-lo:local       app=agr-vote-lo
+agr-voter-lo      2/2     2            2           65m   agr-voter-lo      agora-p4/agr-voter-lo:local      app=agr-voter-lo
+agr-web-fr        2/2     2            2           65m   agr-web-fr        agora-p4/agr-web-fr:local        app=agr-web-fr
+
+== LOGIN_RATE del proxy (S4)
+LOGIN_RATE=100000r/s
+LOGIN_BURST=100000

@@ -21,7 +21,9 @@ if kubectl -n "$NS" get secret agr-interop-keys >/dev/null 2>&1 && [ "${FORCE:-0
   exit 0
 fi
 
-KEYS="${INTEROP_API_KEYS:-externo-1-$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)}"
+# "|| true": con pipefail, tr termina por SIGPIPE cuando head ya leyó sus 32 caracteres (código 141) y set -e
+# cortaba el script sin crear el Secret.
+KEYS="${INTEROP_API_KEYS:-externo-1-$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32 || true)}"
 kubectl -n "$NS" create secret generic agr-interop-keys --dry-run=client -o yaml \
   --from-literal=INTEROP_API_KEYS="$KEYS" | kubectl apply -f -
 echo "Listo. Llave para el sistema externo:"

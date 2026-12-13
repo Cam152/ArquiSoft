@@ -1,0 +1,11 @@
+# cache_lectura-on-run1 · https://localhost:9443/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  50      2000     100.0       9.9      56.6     216.4      0.00    2000/2000
+ 200      7282     364.1      46.5     154.0     306.2      0.00    7282/7282
+ 500     18184     909.2      43.9     183.6     684.5      0.00    18184/18184
+       50 VUs · GET /elections       p50 9.7 ms · p95 78.7 ms · p99 236.0 ms · error 0.00 %
+       50 VUs · GET /results/{id}    p50 10.1 ms · p95 42.5 ms · p99 65.0 ms · error 0.00 %
+      200 VUs · GET /elections       p50 56.4 ms · p95 175.4 ms · p99 327.6 ms · error 0.00 %
+      200 VUs · GET /results/{id}    p50 43.0 ms · p95 122.5 ms · p99 257.4 ms · error 0.00 %
+      500 VUs · GET /elections       p50 47.9 ms · p95 330.9 ms · p99 739.3 ms · error 0.00 %
+      500 VUs · GET /results/{id}    p50 40.8 ms · p95 140.8 ms · p99 224.9 ms · error 0.00 %

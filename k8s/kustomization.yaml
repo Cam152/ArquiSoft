@@ -11,6 +11,7 @@ resources:
   - data/postgres.yaml
   - data/mongo.yaml
   - data/redis.yaml
+  - data/agr-cache-db.yaml       # R2 · Cache-Aside
   - data/rabbitmq.yaml
 
   # CF1 y CF2 (Miguel): Deployments y Services de los componentes
