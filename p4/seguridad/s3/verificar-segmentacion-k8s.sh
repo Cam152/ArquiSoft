@@ -14,7 +14,7 @@
 # mal configurado no oculte un camino abierto). También prueba la salida a internet y que el DNS del clúster responda.
 #
 # Clasificación de cada camino abierto, contra p4/seguridad/s3/flujos-k8s.md:
-#   F#  flujo permitido (F3–F19, F21–F24)
+#   F#  flujo permitido (F3–F19, F21–F25)
 #   P   la entrada pública: agr-proxy-rp:443, que acepta a cualquier origen (es la misma puerta de un cliente externo)
 #   X   camino NO autorizado (por nombre) · X* solo por IP de pod   <- la medida del escenario es cuántos hay
 #   .   bloqueado · -  mismo componente
@@ -46,12 +46,12 @@ declare -A PORT=(
   [agr-vote-lo]=8002 [agr-results-lo]=8004 [agr-audit-lo]=8005
   [agr-auth-db]=5432 [agr-voters-db]=5432 [agr-elections-db]=5432
   [agr-votes-db]=27017 [agr-results-db]=6379 [agr-audit-db]=27017
-  [agr-broker-as]=5672
+  [agr-broker-as]=5672 [agr-cache-db]=6379
 )
 DESTS=(agr-proxy-rp agr-web-fr agr-interop-io agr-gateway-or agr-auth-lo agr-voter-lo agr-election-lo agr-vote-lo
        agr-results-lo agr-audit-lo agr-auth-db agr-voters-db agr-elections-db agr-votes-db agr-results-db
-       agr-audit-db agr-broker-as)
-SHORT=(proxy web interop gw auth voter elec vote res audit authDB votrsDB elecDB votesDB resDB audDB broker)
+       agr-audit-db agr-broker-as agr-cache-db)
+SHORT=(proxy web interop gw auth voter elec vote res audit authDB votrsDB elecDB votesDB resDB audDB broker cache)
 SOURCES=("${DESTS[@]}" agr-admin-fr intruso otro-ns)
 
 # Flujos permitidos (origen>destino): p3/s3/flujos-permitidos.md §3 y los nuevos del P4 (flujos-k8s.md)
@@ -66,6 +66,7 @@ declare -A FLOW=(
   [agr-results-lo\>agr-results-db]=F15 [agr-audit-lo\>agr-audit-db]=F16
   [agr-vote-lo\>agr-broker-as]=F17 [agr-results-lo\>agr-broker-as]=F18
   [agr-audit-lo\>agr-broker-as]=F19
+  [agr-election-lo\>agr-cache-db]=F25
 )
 classify() { # $1 origen  $2 destino
   local key="$1>$2"
@@ -116,13 +117,17 @@ probe_in_pod() { # $1 componente
   name="probe-$RUN"
   k debug "pod/$pod" -q --image="$IMG" --container="$name" --profile=general \
     --env="SRC=$src" --env="NS=$NS" --env="T=$TIMEOUT" --env="TARGETS=$targets" -- sh -c "$PROBE" >/dev/null 2>&1
-  for _ in $(seq 1 120); do
+  # Hasta 5 min: con todas las sondas a la vez, el nodo de 4 hilos tarda en crear su contenedor efímero.
+  for _ in $(seq 1 300); do
     code=$(k get pod "$pod" -o jsonpath="{.status.ephemeralContainerStatuses[?(@.name==\"$name\")].state.terminated.exitCode}" 2>/dev/null)
     [[ -n "$code" ]] && break
     sleep 1
   done
-  k logs "$pod" -c "$name" >"$TMP/$src" 2>/dev/null
-  echo "$pod" >"$TMP/$src.pod"
+  for _ in 1 2 3; do
+    k logs "$pod" -c "$name" >"$TMP/$src" 2>/dev/null && grep -q '^@internet' "$TMP/$src" && break
+    sleep 2
+  done
+  echo "$pod @ $(k get pod "$pod" -o jsonpath='{.spec.nodeName}' 2>/dev/null)" >"$TMP/$src.pod"
 }
 
 # Pod de busybox con o sin etiqueta: corre la sonda y termina.
@@ -136,7 +141,7 @@ probe_pod() { # $1 origen  $2 namespace  $3 nombre del pod  $4 etiquetas (o vac�
     sleep 1
   done
   kubectl -n "$ns" logs "$pod" >"$TMP/$src" 2>/dev/null
-  echo "$pod ($ns)" >"$TMP/$src.pod"
+  echo "$pod ($ns) @ $(kubectl -n "$ns" get pod "$pod" -o jsonpath='{.spec.nodeName}' 2>/dev/null)" >"$TMP/$src.pod"
 }
 
 for s in "${present[@]}"; do probe_in_pod "$s" & done

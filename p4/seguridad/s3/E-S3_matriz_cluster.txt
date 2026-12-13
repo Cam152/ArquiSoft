@@ -1,0 +1,38 @@
+$ kubectl -n agora get networkpolicy --no-headers | wc -l
+22
+$ bash p4/seguridad/s3/verificar-segmentacion-k8s.sh p4/seguridad/s3/matriz_cluster_2nodos.txt
+Matriz de alcanzabilidad entre pods · AGORA en Kubernetes (Prototipo 4, S3)
+2026-12-13 15:28:49 -0500 · rama p4-maicol (6751124)
+Clúster: default · v1.37.3+k3s1
+Nodos: agora-control(Ready) agora-worker(Ready) 
+origen \ destino proxy  web    intrp  gw     auth   voter  elec   vote   res    audit  authDB votrDB elecDB voteDB resDB  audDB  brokr  cache  dns    internet
+agr-proxy-rp     -      F21    F23    F22    .      .      .      .      .      .      .      .      .      .      .      .      .      .      sí     no     
+agr-web-fr       .      -      .      F3     .      .      .      .      .      .      .      .      .      .      .      .      .      .      sí     no     
+agr-interop-io   .      .      -      F24    .      .      .      .      .      .      .      .      .      .      .      .      .      .      sí     no     
+agr-gateway-or   .      .      .      -      F5     F6     F7     F8     F9     F10    .      .      .      .      .      .      .      .      sí     no     
+agr-auth-lo      .      .      .      .      -      .      .      .      .      .      F11    .      .      .      .      .      .      .      sí     no     
+agr-voter-lo     .      .      .      .      .      -      .      .      .      .      .      F13    .      .      .      .      .      .      sí     no     
+agr-election-lo  .      .      .      .      .      .      -      .      .      .      .      .      F12    .      .      .      .      F25    sí     no     
+agr-vote-lo      .      .      .      .      .      .      .      -      .      .      .      .      .      F14    .      .      F17    .      sí     no     
+agr-results-lo   .      .      .      .      .      .      .      .      -      .      .      .      .      .      F15    .      F18    .      sí     no     
+agr-audit-lo     .      .      .      .      .      .      .      .      .      -      .      .      .      .      .      F16    F19    .      sí     no     
+agr-auth-db      .      .      .      .      .      .      .      .      .      .      -      .      .      .      .      .      .      .      sí     no     
+agr-voters-db    .      .      .      .      .      .      .      .      .      .      .      -      .      .      .      .      .      .      sí     no     
+agr-elections-db .      .      .      .      .      .      .      .      .      .      .      .      -      .      .      .      .      .      sí     no     
+agr-votes-db     .      .      .      .      .      .      .      .      .      .      .      .      .      -      .      .      .      .      sí     no     
+agr-results-db   .      .      .      .      .      .      .      .      .      .      .      .      .      .      -      .      .      .      sí     no     
+agr-audit-db     .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      -      .      .      sí     no     
+agr-broker-as    .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      -      .      sí     no     
+agr-cache-db     .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      -      sí     no     
+agr-admin-fr     .      .      .      F4     .      .      .      .      .      .      .      .      .      .      .      .      .      .      sí     no     
+intruso          .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      sí     no     
+otro-ns          P      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      .      sí     SÍ     
+
+Resumen
+  Orígenes probados:                         21
+  Flujos permitidos abiertos (F):            22
+  Entrada pública proxy:443 (P):             1
+  Caminos NO autorizados abiertos (X):       0
+  Pares bloqueados:                          337
+  Orígenes que resuelven el DNS del clúster: 21 de 21
+  Orígenes con salida a internet:            1 de 21

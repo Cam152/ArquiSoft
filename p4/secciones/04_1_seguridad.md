@@ -19,13 +19,13 @@ el DNS de Docker y usa el del clúster. Las redes se reemplazan por NetworkPolic
 réplicas, una por nodo, y su Service usa `externalTrafficPolicy: Local` para que el límite de S4 siga viendo la IP real
 de cada cliente. S5 no cambia en lo esencial: `agr-audit-lo` sigue con un solo escritor y su llave sale de un Secret.
 
-| # | Patrón | En el P3 (Docker Compose) | En el P4 (k3s) | Responsable |
-|---|---|---|---|---|
-| S1 | Secure Channel | Certificado montado desde `p3/s1/certs/` | Secret `agr-proxy-tls` montado en las dos réplicas del proxy | Cristian |
-| S2 | Reverse Proxy | Solo el proxy publicaba 80 y 443 | Solo el Service `agr-proxy-rp` sale del clúster; el resto es `ClusterIP`; sin Traefik | Cristian |
-| S3 | Network Segmentation | 11 redes de Docker | NetworkPolicies: negar todo y abrir solo F1–F22 | Camilo |
-| S4 | Rate Limiting + Account Lockout | Límite por IP en el proxy y bloqueo en `agr-auth-db` | Igual, con `externalTrafficPolicy: Local`; el límite por IP cuenta por réplica | Cristian |
-| S5 | Tamper-evident Log | Cadena HMAC en `agr-audit-lo` | Igual; un solo escritor (`Recreate`) y `AUDIT_CHAIN_KEY` en un Secret | Camilo |
+| # | Patrón | En el P3 (Docker Compose) | En el P4 (k3s) |
+|---|---|---|---|
+| S1 | Secure Channel | Certificado montado desde `p3/s1/certs/` | Secret `agr-proxy-tls` montado en las dos réplicas del proxy |
+| S2 | Reverse Proxy | Solo el proxy publicaba 80 y 443 | Solo el Service `agr-proxy-rp` sale del clúster; el resto es `ClusterIP`; sin Traefik |
+| S3 | Network Segmentation | 11 redes de Docker | 22 NetworkPolicies: negar todo y abrir solo F1–F25, con las mismas zonas del P3 |
+| S4 | Rate Limiting + Account Lockout | Límite por IP en el proxy y bloqueo en `agr-auth-db` | Igual, con `externalTrafficPolicy: Local`; el límite por IP cuenta por réplica |
+| S5 | Tamper-evident Log | Cadena HMAC en `agr-audit-lo` | Igual; un solo escritor (`Recreate`) y `AUDIT_CHAIN_KEY` en un Secret |
 
 #### 4.1.1 Escenarios de seguridad
 
@@ -63,7 +63,7 @@ Cada escenario se describe con las seis partes de Bass. Las medidas son números
 | **Artefacto** | La red de pods del clúster y las NetworkPolicies del namespace `agora`. |
 | **Entorno** | Operación normal en k3s, con una elección abierta. |
 | **Respuesta** | El nombre resuelve, pero la conexión no se establece. El compromiso queda contenido en el pod atacado y las funciones del sistema siguen operando. |
-| **Medida de la respuesta** | 0 caminos no autorizados en la matriz de alcanzabilidad entre pods (sin políticas, k3s deja abiertos 283). Los 21 flujos internos permitidos siguen abiertos (F3–F19 y F21–F24; F4 desde el pod de la CLI y F23–F24 de IO1). 0 de 19 pods de AGORA con salida a internet (P3: 2 de 16). 0 caminos entre los servicios de lógica, que en el P3 compartían `agr-back-net`. Un pod nuevo sin etiquetas no alcanza ningún componente. Con las políticas, el flujo completo por HTTPS (login, voto, resultados en vivo, IO1 y auditoría) pasa 8 de 8. |
+| **Medida de la respuesta** | 0 caminos no autorizados en la matriz de alcanzabilidad entre pods (sin políticas, k3s deja abiertos 283). Los 22 flujos internos permitidos siguen abiertos (F3–F19 y F21–F25; F4 desde el pod de la CLI, F23–F24 de IO1 y F25 de R2). 0 de 20 orígenes de AGORA con salida a internet (P3: 2 de 16). 0 caminos entre los servicios de lógica, que en el P3 compartían `agr-back-net`. Un pod nuevo sin etiquetas no alcanza ningún componente. Con las políticas, el flujo completo por HTTPS (login, voto, resultados en vivo, IO1 y auditoría) pasa 8 de 8. |
 
 **S4 · Rate Limiting y Account Lockout: el límite por IP sigue viendo la IP real del atacante**
 
@@ -191,8 +191,9 @@ S1, S2 y S4 se comprueban con `p4/seguridad/verificar-borde-k8s.sh`. El script e
 un cliente externo, y valida el certificado sin desactivar la verificación (`curl --resolve` y `--cacert` con el
 certificado del Secret). Debe correr en un equipo fuera del clúster. S3 se comprueba con la matriz de alcanzabilidad
 entre pods (`p4/seguridad/s3/verificar-segmentacion-k8s.sh`) y S5 con los ataques del P3 contra `agr-audit-db-0`
-(`p4/seguridad/s5/verificar-auditoria-k8s.sh`). S3 y S5 se midieron el 2026-12-11 en un clúster k3d de 3 nodos (k3s
-v1.31.5) con todos los componentes desplegados; falta repetirlos en el clúster físico de dos nodos.
+(`p4/seguridad/s5/verificar-auditoria-k8s.sh`). S3 y S5 se midieron primero el 2026-12-11 en un clúster k3d de 3 nodos
+(k3s v1.31.5). S3 se repitió el 2026-12-13 en el clúster físico de dos nodos (`agora-control` y `agora-worker`, k3s
+v1.37.3), con la caché de R2 desplegada; falta repetir S5 allí.
 
 **S1 · Secure Channel**
 
@@ -230,27 +231,30 @@ v1.31.5) con todos los componentes desplegados; falta repetirlos en el clúster 
 
 - **Figura 5.** Políticas aplicadas. Comando: `kubectl -n agora get networkpolicy`. Archivo:
   `p4/seguridad/s3/E-S3_politicas.png`.
-- **Figura 6.** Matriz de alcanzabilidad entre pods, antes y después de las políticas. Comando:
+- **Figura 6.** Matriz de alcanzabilidad entre pods, antes y después de las políticas, en k3d. Comando:
   `bash p4/seguridad/s3/verificar-segmentacion-k8s.sh`. Archivo: `p4/seguridad/s3/E-S3_matriz.png` (salidas completas en
   `matriz_antes_k8s.txt` y `matriz_despues_k8s.txt`).
-- **Figura 7.** El sistema funciona con las políticas puestas. Comando: `bash p4/seguridad/s3/probar-flujo-k8s.sh`.
+
+<figure class="shot"><img src="../seguridad/s3/E-S3_matriz_cluster.png" alt="Evidencia"><figcaption>Figura 7. S3 en el clúster físico de dos nodos: desde un pod de cada componente (en <code>agora-control</code> o <code>agora-worker</code>), una conexión TCP al puerto de cada otro componente, por nombre y por IP del pod. Cada fila es un origen; F# es un flujo permitido abierto, «.» un camino bloqueado. Solo abren los 22 flujos permitidos y 0 caminos no autorizados, también entre nodos (por ejemplo el gateway en agora-worker hacia los servicios en agora-control). La única salida a internet es la del pod de prueba en otro namespace (<code>otro-ns</code>), que no es de AGORA. Comando: <code>bash p4/seguridad/s3/verificar-segmentacion-k8s.sh p4/seguridad/s3/matriz_cluster_2nodos.txt</code>.</figcaption></figure>
+
+- **Figura 8.** El sistema funciona con las políticas puestas. Comando: `bash p4/seguridad/s3/probar-flujo-k8s.sh`.
   Archivo: `p4/seguridad/s3/E-S3_flujo.png` (salida en `flujo_con_politicas.txt`).
 
-| Medida | Sin políticas | Con políticas | ¿Cumple? |
-|---|:-:|:-:|:-:|
-| NetworkPolicies en `agora` | 0 | 21 | — |
-| Caminos no autorizados abiertos | 283 | **0** | Sí |
-| Flujos permitidos abiertos (F3–F19, F21–F24) | 21 de 21 | 21 de 21 | Sí |
-| Pods de AGORA con salida a internet | 19 de 19 | **0 de 19** | Sí |
-| Servicio de lógica → otro servicio de lógica (riesgo aceptado en el P3) | abierto | bloqueado | Sí |
-| Pod sin etiquetas → cualquier componente | abierto | bloqueado | Sí |
-| Flujo completo por HTTPS (página, elecciones, login, voto, resultados, SSE, IO1, auditoría) | — | 8 de 8 | Sí |
+| Medida | Sin políticas (k3d) | Con políticas (k3d) | Con políticas, clúster de dos nodos | ¿Cumple? |
+|---|:-:|:-:|:-:|:-:|
+| NetworkPolicies en `agora` | 0 | 21 | 22 (más `agr-cache-db`) | — |
+| Caminos no autorizados abiertos | 283 | **0** | **0** | Sí |
+| Flujos permitidos abiertos | 21 de 21 (F3–F19, F21–F24) | 21 de 21 | 22 de 22 (con F25) | Sí |
+| Orígenes de AGORA con salida a internet | 19 de 19 | **0 de 19** | **0 de 20** | Sí |
+| Servicio de lógica → otro servicio de lógica (riesgo aceptado en el P3) | abierto | bloqueado | bloqueado | Sí |
+| Pod sin etiquetas → cualquier componente | abierto | bloqueado | bloqueado | Sí |
+| Flujo completo por HTTPS (página, elecciones, login, voto, resultados, SSE, IO1, auditoría) | — | 8 de 8 | votos y lecturas de las pruebas de 4.2 | Sí |
 
 **S4 · Rate Limiting y Account Lockout**
 
-- **Figura 8.** IP real del cliente en el log del proxy. Comando: `SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`
+- **Figura 9.** IP real del cliente en el log del proxy. Comando: `SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`
   (comprobación S4.2). Archivo: `p4/seguridad/E-S4_ip_real.png`.
-- **Figura 9.** Ataque repartido entre las dos réplicas y estado de `agr-auth-db`. Comando:
+- **Figura 10.** Ataque repartido entre las dos réplicas y estado de `agr-auth-db`. Comando:
   `NODE_IP2=<IP del nodo 2> SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`. Archivo:
   `p4/seguridad/E-S4_fuerza_bruta_k3s.png`.
 
@@ -268,7 +272,7 @@ v1.31.5) con todos los componentes desplegados; falta repetirlos en el clúster 
 
 **S5 · Tamper-evident Log**
 
-- **Figura 10.** Los cinco ataques contra `agr-audit-db`, su detección y la caída del pod de `agr-audit-lo`. Comando:
+- **Figura 11.** Los cinco ataques contra `agr-audit-db`, su detección y la caída del pod de `agr-audit-lo`. Comando:
   `bash p4/seguridad/s5/verificar-auditoria-k8s.sh`. Archivo: `p4/seguridad/s5/E-S5_ataques.png` (salida completa en
   `p4/seguridad/s5/evidencia/`).
 
