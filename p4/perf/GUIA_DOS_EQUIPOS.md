@@ -28,6 +28,9 @@ La red entre pods de nodos distintos tiene que funcionar antes de desplegar: k3s
 `--flannel-iface tailscale0` (o `--flannel-backend wireguard-native`) y `--disable traefik` (README, sección del P4).
 **Use cable en los dos equipos** y cierre todo lo demás (Docker Compose de AGORA incluido) mientras se mide.
 
+> Sin acceso al equipo de Esteban: clúster propio con dos equipos por Wi-Fi en
+> [`GUIA_CASA_WIFI.md`](GUIA_CASA_WIFI.md).
+
 ## 2. Configuración que no está en Git (una sola vez)
 
 ```bash
