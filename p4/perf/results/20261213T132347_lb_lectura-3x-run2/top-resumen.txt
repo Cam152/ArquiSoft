@@ -1,0 +1,19 @@
+componente               CPU prom (m)   CPU máx (m)
+agr-election-lo                  2097           5647
+agr-elections-db                  644           1923
+agr-gateway-or                    825           1916
+agr-broker-as                     386            791
+agr-proxy-rp                      194            416
+agr-auth-lo                        35            361
+agr-audit-lo                        6            172
+agr-audit-db                      105            167
+agr-votes-db                      101            148
+agr-results-lo                     39            101
+agr-vote-lo                         4             66
+agr-results-db                     26             38
+agr-web-fr                          5             24
+agr-cache-db                       14             18
+agr-auth-db                         7             10
+agr-voters-db                       6              9
+agr-interop-io                      5              7
+agr-voter-lo                        4              6

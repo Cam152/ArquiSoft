@@ -1,0 +1,16 @@
+NAME              READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS        IMAGES                                               SELECTOR
+agr-audit-lo      1/1     1            1           70m   agr-audit-lo      ghcr.io/cam152/arquisoft/agr-audit-lo:p4-maicol      app=agr-audit-lo
+agr-auth-lo       2/2     2            2           70m   agr-auth-lo       ghcr.io/cam152/arquisoft/agr-auth-lo:p4-maicol       app=agr-auth-lo
+agr-cache-db      1/1     1            1           70m   redis             redis:7-alpine                                       app=agr-cache-db
+agr-election-lo   3/3     3            3           70m   agr-election-lo   ghcr.io/cam152/arquisoft/agr-election-lo:p4-maicol   app=agr-election-lo
+agr-gateway-or    3/3     3            3           70m   agr-gateway-or    ghcr.io/cam152/arquisoft/agr-gateway-or:p4-maicol    app=agr-gateway-or
+agr-interop-io    2/2     2            2           70m   agr-interop-io    ghcr.io/cam152/arquisoft/agr-interop-io:p4-maicol    app=agr-interop-io
+agr-proxy-rp      2/2     2            2           70m   agr-proxy-rp      ghcr.io/cam152/arquisoft/agr-proxy-rp:p4-maicol      app=agr-proxy-rp
+agr-results-lo    1/1     1            1           70m   agr-results-lo    ghcr.io/cam152/arquisoft/agr-results-lo:p4-maicol    app=agr-results-lo
+agr-vote-lo       2/2     2            2           70m   agr-vote-lo       ghcr.io/cam152/arquisoft/agr-vote-lo:p4-maicol       app=agr-vote-lo
+agr-voter-lo      2/2     2            2           70m   agr-voter-lo      ghcr.io/cam152/arquisoft/agr-voter-lo:p4-maicol      app=agr-voter-lo
+agr-web-fr        2/2     2            2           70m   agr-web-fr        ghcr.io/cam152/arquisoft/agr-web-fr:p4-maicol        app=agr-web-fr
+
+== LOGIN_RATE del proxy (S4)
+LOGIN_RATE=100000r/s
+LOGIN_BURST=100000

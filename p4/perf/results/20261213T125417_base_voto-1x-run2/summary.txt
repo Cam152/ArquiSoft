@@ -1,0 +1,17 @@
+# base_voto-1x-run2 · https://192.168.100.69/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  10       492      16.4      98.7     277.0     464.8      0.00    492/492
+  25      1244      41.5      90.0     248.8     411.2      0.00    1244/1244
+  50      2407      80.2      79.5     418.6     899.1      0.04    2406/2407
+ 100      3998     133.3     102.9    1077.1    1438.7      0.00    3998/3998
+ 200      5892     196.4     150.5    2765.7    4022.7      0.48    5864/5892
+       10 VUs · POST /votes          p50 72.3 ms · p95 253.7 ms · p99 771.2 ms · error 0.00 %
+       10 VUs · POST /auth/login     p50 110.5 ms · p95 299.6 ms · p99 424.6 ms · error 0.00 %
+       25 VUs · POST /auth/login     p50 121.5 ms · p95 274.8 ms · p99 488.6 ms · error 0.00 %
+       25 VUs · POST /votes          p50 67.7 ms · p95 213.7 ms · p99 339.0 ms · error 0.00 %
+       50 VUs · POST /auth/login     p50 101.7 ms · p95 375.0 ms · p99 841.1 ms · error 0.08 %
+       50 VUs · POST /votes          p50 67.6 ms · p95 538.1 ms · p99 902.9 ms · error 0.00 %
+      100 VUs · POST /votes          p50 100.6 ms · p95 435.3 ms · p99 936.2 ms · error 0.00 %
+      100 VUs · POST /auth/login     p50 117.3 ms · p95 1234.3 ms · p99 1575.0 ms · error 0.00 %
+      200 VUs · POST /votes          p50 182.1 ms · p95 956.2 ms · p99 1434.5 ms · error 0.00 %
+      200 VUs · POST /auth/login     p50 131.0 ms · p95 3066.6 ms · p99 4854.5 ms · error 0.95 %

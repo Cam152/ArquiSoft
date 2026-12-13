@@ -1,0 +1,3 @@
+CACHE_ENABLED de agr-election-lo: false
+antes:   hits=225195 misses=769
+despues: hits=225195 misses=769

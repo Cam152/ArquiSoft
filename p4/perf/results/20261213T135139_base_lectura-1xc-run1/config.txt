@@ -1,0 +1,15 @@
+etiqueta:   base_lectura-1x-run3
+script:     r1-read.js
+base_url:   https://192.168.100.69/api,https://192.168.100.67/api
+variables:  LEVELS=50,200,500,1000,1500 LEVEL_DURATION=30s
+inicio:     2026-12-13T13:51:39-05:00
+commit:     eb84598 (p4-maicol)
+k6:         1 · grafana/k6:0.54.0
+equipo k6:  sebastian-Legion-Y540-15IRH
+
+== Nodos
+NAME            STATUS   ROLES           AGE    VERSION        INTERNAL-IP      EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION              CONTAINER-RUNTIME
+agora-control   Ready    control-plane   112m   v1.37.3+k3s1   192.168.100.69   <none>        Ubuntu 26.04.1 LTS   7.0.0-48-generic (amd64)    containerd://2.3.7-k3s1
+agora-worker    Ready    <none>          105m   v1.37.3+k3s1   192.168.100.67   <none>        Ubuntu 22.04.5 LTS   6.8.0-138-generic (amd64)   containerd://2.3.7-k3s1
+k6_inicio: 1797187900
+k6_fin:    1797188113

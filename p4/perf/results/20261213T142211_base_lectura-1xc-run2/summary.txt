@@ -1,0 +1,17 @@
+# base_lectura-1xc-run2 · https://192.168.100.69/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  50      2778      92.6      22.7     208.8     488.9      0.00    2778/2778
+ 200     10496     349.9      71.6     208.7     362.7      0.00    10496/10496
+ 500     21668     722.3     165.9     425.9     806.5      0.00    21668/21668
+1000     23694     789.8     721.2    1388.5    2332.3      0.00    23694/23694
+1500     21720     724.0    1434.5    4781.3    6800.3      3.07    21053/21720
+       50 VUs · GET /elections       p50 25.8 ms · p95 293.4 ms · p99 536.0 ms · error 0.00 %
+       50 VUs · GET /results/{id}    p50 20.4 ms · p95 181.3 ms · p99 340.7 ms · error 0.00 %
+      200 VUs · GET /elections       p50 76.9 ms · p95 244.4 ms · p99 493.0 ms · error 0.00 %
+      200 VUs · GET /results/{id}    p50 67.5 ms · p95 170.9 ms · p99 254.9 ms · error 0.00 %
+      500 VUs · GET /elections       p50 166.6 ms · p95 533.9 ms · p99 1132.9 ms · error 0.00 %
+      500 VUs · GET /results/{id}    p50 165.1 ms · p95 388.8 ms · p99 488.9 ms · error 0.00 %
+     1000 VUs · GET /elections       p50 730.2 ms · p95 1548.2 ms · p99 3083.3 ms · error 0.00 %
+     1000 VUs · GET /results/{id}    p50 712.0 ms · p95 1162.8 ms · p99 1843.6 ms · error 0.00 %
+     1500 VUs · GET /elections       p50 1456.7 ms · p95 5085.4 ms · p99 7058.5 ms · error 4.88 %
+     1500 VUs · GET /results/{id}    p50 1412.6 ms · p95 3811.9 ms · p99 4921.2 ms · error 1.26 %

@@ -102,12 +102,16 @@ def requests_csv(d):
     return reqs, durs
 
 
-def group_repeats(all_runs, carga):
-    """{n_réplicas: [(etiqueta, carpeta), ...]} para base_<carga>-1x-run<k> y lb_<carga>-<n>x-run<k>."""
+def group_repeats(all_runs, carga, fijo=False):
+    """{n_réplicas: [(etiqueta, carpeta), ...]} para base_<carga>-1x-run<k> y lb_<carga>-<n>x-run<k>.
+
+    Con fijo=True devuelve en cambio las corridas <n>xc: agr-election-lo fijo en agora-control (nodeSelector), el nodo
+    más rápido. Se separan porque con 1 réplica el resultado depende de en qué nodo quedó el pod: en las corridas 1x
+    Kubernetes lo puso en agora-worker (4 hilos), y con la réplica en agora-control la capacidad es otra."""
     out = defaultdict(list)
     for label, d in all_runs.items():
-        m = re.match(rf"^(?:base|lb)_{re.escape(carga)}-(\d+)x(?:-run\d+)?$", label)
-        if m:
+        m = re.match(rf"^(?:base|lb)_{re.escape(carga)}-(\d+)x(c?)(?:-run\d+)?$", label)
+        if m and bool(m.group(2)) == fijo:
             out[int(m.group(1))].append((label, d))
     return dict(sorted(out.items()))
 
@@ -204,7 +208,7 @@ def capacity(levels):
     return max(lv["rps"] * (1 - lv["error_rate"]) for lv in pool)
 
 
-def rd1_chart(groups, test, name, title, ep_name, rate_key, rate_label):
+def rd1_chart(groups, test, name, title, ep_name, rate_key, rate_label, fijo=None):
     if not groups:
         return
     fig, (a, b) = plt.subplots(1, 2, figsize=(14, 5.2))
@@ -221,6 +225,11 @@ def rd1_chart(groups, test, name, title, ep_name, rate_key, rate_label):
         line(b, x, p95, REPLICA_COLORS.get(n, INK), f"{n} réplica{'s' if n > 1 else ''}")
         b.annotate(fmt_ms(p95[-1]), (x[-1], p95[-1]), textcoords="offset points", xytext=(6, 0),
                    fontsize=8.5, color=INK2, va="center")
+    for n, lvls in (fijo or {}).items():
+        x = [lv["vus"] for lv in lvls]
+        lab = f"{n} réplica, election en agora-control"
+        line(a, x, [lv["rps"] * (1 - lv["error_rate"]) for lv in lvls], INK2, lab, style_="--")
+        line(b, x, [lv["p95_ms"] for lv in lvls], INK2, lab, style_="--")
     style(a, f"{test} · {rate_label}", rate_label)
     style(b, f"{test} · latencia p95{' de ' + ep_name if ep_name else ''}", "p95 (ms)")
     for ax in (a, b):
@@ -228,25 +237,35 @@ def rd1_chart(groups, test, name, title, ep_name, rate_key, rate_label):
         ax.set_ylim(bottom=0)
     a.legend(frameon=False, loc="upper left")
     header(fig, title, "Réplicas de agr-gateway-or y de agr-election-lo (las dos con el mismo número), proxy con least_conn. "
-                       "Promedio de las repeticiones. Fuente: p4/perf/results/")
+                       "Promedio de las repeticiones." + (" 1 réplica: election en agora-worker (donde la puso Kubernetes); "
+                       "punteada: fija en agora-control." if fijo else " Fuente: p4/perf/results/"))
     save(fig, name)
 
 
-def rd1_scaling(g1, g2):
+def rd1_scaling(g1, g2, f1=None):
     if not g1 and not g2:
         return
-    fig, ax = plt.subplots(figsize=(8.5, 5))
-    fig.subplots_adjust(left=0.1, right=0.95, top=0.82, bottom=0.17)
+    fig, ax = plt.subplots(figsize=(9, 6))
+    fig.subplots_adjust(left=0.1, right=0.93, top=0.84, bottom=0.30)
     for groups, color, label in ((g1, BLUE, "carga de lectura"), (g2, ORANGE, "carga de login y voto")):
         if not groups:
             continue
         ns = list(groups)
         caps = [capacity(groups[n]) for n in ns]
         rel = [c / caps[0] for c in caps]
-        line(ax, ns, rel, color, label)
+        line(ax, ns, rel, color, f"{label} (1 réplica = {caps[0]:.0f} req/s)")
         for n, r, c in zip(ns, rel, caps):
+            if n == ns[0]:
+                continue   # el punto de 1 réplica es ×1 por definición; su req/s va en la leyenda
             ax.annotate(f"×{r:.2f}\n{c:.0f} req/s", (n, r), textcoords="offset points", xytext=(8, -4),
                         fontsize=8, color=INK2)
+    if f1 and g1 and 1 in f1:
+        cap_f = capacity(f1[1])
+        ns = list(g1)
+        rel = [1.0] + [capacity(g1[n]) / cap_f for n in ns[1:]]
+        line(ax, ns, rel, BLUE, f"lectura, frente a 1 réplica en agora-control ({cap_f:.0f} req/s)", style_="--", marker="s")
+        for n, r in zip(ns[1:], rel[1:]):
+            ax.annotate(f"×{r:.2f}", (n, r), textcoords="offset points", xytext=(8, -12), fontsize=8, color=BLUE)
     ns_all = sorted(set(g1) | set(g2))
     ax.plot(ns_all, ns_all, color=MUTED, linestyle=":", linewidth=1.5, label="escalado ideal (lineal)")
     ax.axhline(1.3, color=RED, linewidth=0.8, linestyle="--")
@@ -254,7 +273,7 @@ def rd1_scaling(g1, g2):
     ax.xaxis.set_major_locator(FixedLocator(ns_all))
     style(ax, "Capacidad máxima relativa a 1 réplica", "capacidad / capacidad con 1 réplica", "réplicas del gateway y de agr-election-lo")
     ax.set_ylim(bottom=0)
-    ax.legend(frameon=False, loc="upper left")
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=8.5)
     header(fig, "Rendimiento 1 · ¿Sube la capacidad al agregar réplicas?",
            "Capacidad = mayor tasa de respuestas exitosas en un nivel con menos de 1 % de error.")
     save(fig, "r1_lb_escalabilidad.png")
@@ -383,6 +402,7 @@ def main():
           "Generado por `p4/perf/make_charts.py` a partir de `p4/perf/results/`. No se edita a mano.", ""]
 
     raw1, raw2 = group_repeats(all_runs, "lectura"), group_repeats(all_runs, "voto")
+    rawf1 = group_repeats(all_runs, "lectura", fijo=True)
     rawc = group_cache(all_runs)
     any_run = next(iter((raw1 or raw2 or rawc or {0: [None]}).values()))[0]
     if any_run:
@@ -391,11 +411,12 @@ def main():
     g1 = {n: mean_levels([summary(d) for _, d in items]) for n, items in raw1.items()}
     g2 = {n: mean_levels([summary(d) for _, d in items]) for n, items in raw2.items()}
     gc = {st: mean_levels([summary(d) for _, d in items]) for st, items in rawc.items()}
+    f1 = {n: mean_levels([summary(d) for _, d in items]) for n, items in rawf1.items()}
     rd1_chart(g1, "Lectura", "r1_lb_lectura.png", "Rendimiento 1 · Load Balancer con la carga de lectura (R1 del P3)", None, "rps",
-              "respuestas OK / s")
+              "respuestas OK / s", fijo=f1)
     rd1_chart(g2, "Login y voto", "r1_lb_voto.png", "Rendimiento 1 · Load Balancer con la carga de voto (R2 del P3)", "POST /votes",
               "votes", "votos aceptados / s")
-    rd1_scaling(g1, g2)
+    rd1_scaling(g1, g2, f1)
     rd1_cpu(raw1)
     cpu_db = {st: statistics.mean(cpu_by_component(d).get("agr-elections-db", (0, 0))[0] for _, d in items) for st, items in rawc.items()}
     cache_chart(gc, cpu_db)
@@ -419,6 +440,23 @@ def main():
         if warn:
             md += ["**Repetir (diferencia > 10 %, PLAN_P4 §6):** " + "; ".join(warn), ""]
         md += ["Corridas: " + ", ".join(f"`{d.name}`" for items in raw.values() for _, d in items), ""]
+
+    if f1:
+        md += ["## Línea base con agr-election-lo fijo en agora-control · carga de lectura", "",
+               "En las corridas de 1 réplica de la tabla anterior Kubernetes puso el pod de agr-election-lo en agora-worker "
+               "(4 hilos). Estas corridas repiten la línea base con el pod fijo en agora-control (12 hilos, nodeSelector) para "
+               "comparar el Load Balancer contra el mejor caso de 1 réplica.", ""]
+        rows = []
+        for n, lvls in f1.items():
+            for lv in lvls:
+                rows.append([f"{n} (agora-control)", lv["vus"], f"{lv['rps']:.1f}", f"{lv['p50_ms']:.1f}", f"{lv['p95_ms']:.1f}",
+                             f"{lv['p99_ms']:.1f}", f"{100 * lv['error_rate']:.2f}", lv["n"], f"{100 * lv['spread_rps']:.1f}"])
+        md += [table(rows, ["réplicas", "VUs", "req/s", "p50 ms", "p95 ms", "p99 ms", "error %", "repeticiones", "variación req/s %"]), ""]
+        if 1 in f1 and g1:
+            cf = capacity(f1[1])
+            md += [f"Capacidad máxima con 1 réplica en agora-control = {cf:.0f} req/s. Frente a ella: " +
+                   ", ".join(f"{n} réplica(s) = {capacity(lv):.0f} req/s (×{capacity(lv) / cf:.2f})" for n, lv in g1.items()), ""]
+        md += ["Corridas: " + ", ".join(f"`{d.name}`" for items in rawf1.values() for _, d in items), ""]
 
     for n, items in raw1.items():
         reparto = [d / "reparto.txt" for _, d in items if (d / "reparto.txt").exists()]

@@ -1,0 +1,17 @@
+# Dónde quedó cada réplica de gateway y election en cada corrida de lectura (pods-antes.txt)
+20261213T124150_base_lectura-1x-run1: election@agora-worker  gateway@agora-control  
+20261213T125007_base_lectura-1x-run2: election@agora-worker  gateway@agora-control  
+20261213T125840_lb_lectura-2x-run1: election@agora-worker  election@agora-control  gateway@agora-worker  gateway@agora-control  
+20261213T130654_lb_lectura-2x-run2: election@agora-worker  election@agora-control  gateway@agora-worker  gateway@agora-control  
+20261213T131526_lb_lectura-3x-run1: election@agora-worker  election@agora-control  election@agora-control  gateway@agora-worker  gateway@agora-control  gateway@agora-control  
+20261213T132347_lb_lectura-3x-run2: election@agora-worker  election@agora-control  election@agora-control  gateway@agora-worker  gateway@agora-control  gateway@agora-control  
+20261213T133233_cache_lectura-off-run1: election@agora-worker  election@agora-control  election@agora-control  gateway@agora-worker  gateway@agora-control  gateway@agora-control  
+20261213T133642_cache_lectura-off-run2: election@agora-worker  election@agora-control  election@agora-control  gateway@agora-worker  gateway@agora-control  gateway@agora-control  
+20261213T134126_cache_lectura-on-run1: election@agora-control  election@agora-worker  election@agora-control  gateway@agora-worker  gateway@agora-control  gateway@agora-control  
+20261213T134535_cache_lectura-on-run2: election@agora-control  election@agora-worker  election@agora-control  gateway@agora-worker  gateway@agora-control  gateway@agora-control  
+20261213T135139_base_lectura-1xc-run1: election@agora-control  gateway@agora-control  
+20261213T135606_lb_lectura-2x-run3: election@agora-worker  election@agora-control  gateway@agora-worker  gateway@agora-control  
+20261213T140038_lb_lectura-3x-run3: election@agora-worker  election@agora-control  election@agora-control  gateway@agora-control  gateway@agora-worker  gateway@agora-control  
+20261213T140447_cache_lectura-off-run3: election@agora-worker  election@agora-control  election@agora-control  gateway@agora-control  gateway@agora-worker  gateway@agora-control  
+20261213T140932_cache_lectura-on-run3: election@agora-worker  election@agora-control  election@agora-worker  gateway@agora-control  gateway@agora-worker  gateway@agora-control  
+20261213T142211_base_lectura-1xc-run2: election@agora-control  gateway@agora-control  

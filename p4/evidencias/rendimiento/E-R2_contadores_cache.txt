@@ -1,0 +1,31 @@
+# R2 · Contadores de agr-cache-db (HIT y MISS) antes y después de cada corrida de Cache-Aside
+
+======== 20261213T133233_cache_lectura-off-run1
+CACHE_ENABLED de agr-election-lo: false
+antes:   hits=191 misses=17
+despues: hits=191 misses=17
+
+======== 20261213T133642_cache_lectura-off-run2
+CACHE_ENABLED de agr-election-lo: false
+antes:   hits=191 misses=17
+despues: hits=191 misses=17
+
+======== 20261213T134126_cache_lectura-on-run1
+CACHE_ENABLED de agr-election-lo: true
+antes:   hits=191 misses=17
+despues: hits=114348 misses=460
+
+======== 20261213T134535_cache_lectura-on-run2
+CACHE_ENABLED de agr-election-lo: true
+antes:   hits=114348 misses=460
+despues: hits=225195 misses=769
+
+======== 20261213T140447_cache_lectura-off-run3
+CACHE_ENABLED de agr-election-lo: false
+antes:   hits=225195 misses=769
+despues: hits=225195 misses=769
+
+======== 20261213T140932_cache_lectura-on-run3
+CACHE_ENABLED de agr-election-lo: true
+antes:   hits=225195 misses=769
+despues: hits=344170 misses=1026

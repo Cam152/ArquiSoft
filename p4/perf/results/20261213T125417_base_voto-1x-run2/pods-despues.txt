@@ -1,0 +1,25 @@
+NAME                               READY   STATUS    RESTARTS      AGE   IP           NODE            NOMINATED NODE   READINESS GATES
+agr-audit-db-0                     1/1     Running   0             23m   10.42.0.15   agora-control   <none>           <none>
+agr-audit-lo-6775ddfc84-6jbm5      1/1     Running   0             23m   10.42.1.24   agora-worker    <none>           <none>
+agr-auth-db-0                      1/1     Running   0             23m   10.42.0.23   agora-control   <none>           <none>
+agr-auth-lo-57d59b8968-qgftb       1/1     Running   1 (23m ago)   23m   10.42.1.23   agora-worker    <none>           <none>
+agr-auth-lo-57d59b8968-ssmmf       1/1     Running   1 (23m ago)   23m   10.42.0.19   agora-control   <none>           <none>
+agr-broker-as-0                    1/1     Running   0             23m   10.42.0.24   agora-control   <none>           <none>
+agr-cache-db-77d65d7f74-rlpfv      1/1     Running   0             23m   10.42.0.16   agora-control   <none>           <none>
+agr-election-lo-558d9b779c-gk2lm   1/1     Running   0             17m   10.42.1.35   agora-worker    <none>           <none>
+agr-elections-db-0                 1/1     Running   0             23m   10.42.0.27   agora-control   <none>           <none>
+agr-gateway-or-79656f9cc9-tvvgc    1/1     Running   0             23m   10.42.0.26   agora-control   <none>           <none>
+agr-interop-io-8445bddb7d-dwbfb    1/1     Running   0             23m   10.42.1.28   agora-worker    <none>           <none>
+agr-interop-io-8445bddb7d-xl72l    1/1     Running   0             23m   10.42.0.25   agora-control   <none>           <none>
+agr-proxy-rp-68966dc9f7-2xp8k      1/1     Running   0             17m   10.42.1.34   agora-worker    <none>           <none>
+agr-proxy-rp-68966dc9f7-dbdcs      1/1     Running   0             17m   10.42.0.41   agora-control   <none>           <none>
+agr-results-db-0                   1/1     Running   0             23m   10.42.0.22   agora-control   <none>           <none>
+agr-results-lo-79f7c5f5c6-5msmw    1/1     Running   0             23m   10.42.0.29   agora-control   <none>           <none>
+agr-vote-lo-59d9cc6dd4-mwd6c       1/1     Running   0             23m   10.42.0.32   agora-control   <none>           <none>
+agr-vote-lo-59d9cc6dd4-vzjfq       1/1     Running   0             23m   10.42.1.30   agora-worker    <none>           <none>
+agr-voter-lo-76b9c75ff9-frwn9      1/1     Running   1 (23m ago)   23m   10.42.0.31   agora-control   <none>           <none>
+agr-voter-lo-76b9c75ff9-hkdsg      1/1     Running   1 (23m ago)   23m   10.42.1.31   agora-worker    <none>           <none>
+agr-voters-db-0                    1/1     Running   0             23m   10.42.0.30   agora-control   <none>           <none>
+agr-votes-db-0                     1/1     Running   0             23m   10.42.0.35   agora-control   <none>           <none>
+agr-web-fr-74f6bdfc5f-5kmcb        1/1     Running   0             23m   10.42.0.34   agora-control   <none>           <none>
+agr-web-fr-74f6bdfc5f-md769        1/1     Running   0             23m   10.42.1.32   agora-worker    <none>           <none>

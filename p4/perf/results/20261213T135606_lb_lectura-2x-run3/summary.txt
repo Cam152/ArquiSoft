@@ -1,0 +1,17 @@
+# lb_lectura-2x-run3 · https://192.168.100.69/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  50      2656      88.5      26.7     347.4     874.0      0.00    2656/2656
+ 200      9336     311.2      36.8     581.9    3400.9      0.09    9328/9336
+ 500     24234     807.8      54.9     429.2    1396.5      0.00    24234/24234
+1000     26944     898.1     280.5    3110.1    5067.8      2.97    26143/26944
+1500     27370     912.3     493.3    5213.3    6044.5     15.97    22998/27370
+       50 VUs · GET /elections       p50 29.6 ms · p95 599.8 ms · p99 921.2 ms · error 0.00 %
+       50 VUs · GET /results/{id}    p50 24.7 ms · p95 99.9 ms · p99 277.0 ms · error 0.00 %
+      200 VUs · GET /elections       p50 42.5 ms · p95 879.5 ms · p99 3584.9 ms · error 0.15 %
+      200 VUs · GET /results/{id}    p50 32.2 ms · p95 257.9 ms · p99 841.7 ms · error 0.02 %
+      500 VUs · GET /results/{id}    p50 51.9 ms · p95 308.6 ms · p99 707.5 ms · error 0.00 %
+      500 VUs · GET /elections       p50 58.0 ms · p95 610.6 ms · p99 1534.2 ms · error 0.00 %
+     1000 VUs · GET /elections       p50 302.7 ms · p95 3330.1 ms · p99 5082.7 ms · error 1.37 %
+     1000 VUs · GET /results/{id}    p50 262.1 ms · p95 2904.9 ms · p99 5055.0 ms · error 4.57 %
+     1500 VUs · GET /results/{id}    p50 450.6 ms · p95 5146.9 ms · p99 5773.4 ms · error 20.12 %
+     1500 VUs · GET /elections       p50 541.3 ms · p95 5409.0 ms · p99 6167.6 ms · error 11.83 %

@@ -1,0 +1,17 @@
+
+AGORA · Prototipo 4 · RD1 · Reparto de peticiones entre las réplicas de agr-gateway-or
+Fecha: 2026-12-13 14:04:16 -0500 · Ventana del log: since=252s · Réplicas listas del gateway: 3
+Upstream agr_gateway: least_conn sobre agr-gateway-or-headless.agora.svc.cluster.local:8080
+
+Peticiones al gateway: 38352 · errores 5xx: 1292 (3.37 %) · réplicas que recibieron tráfico: 3 · ideal: 33.3 %
+
+Réplica (pod)                     Nodo           IP              Peticiones        %  urt medio    5xx  Primera petición          Lista desde
+agr-gateway-or-79656f9cc9-tvvgc    agora-control  10.42.0.26           16678    43.5%    410.1 ms     79  13/Dec/2026:19:04:06 +0000 2026-12-13T17:34:32Z
+agr-gateway-or-79656f9cc9-lq7z5    agora-worker   10.42.1.41            4283    11.2%   1412.0 ms   1117  13/Dec/2026:19:04:06 +0000 2026-12-13T18:55:20Z
+agr-gateway-or-79656f9cc9-4zvzz    agora-control  10.42.0.52           17391    45.3%    446.2 ms     96  13/Dec/2026:19:04:06 +0000 2026-12-13T18:59:57Z
+
+Reparto dentro de cada réplica del proxy (cada una balancea con su propia cuenta de conexiones):
+  agr-proxy-rp-5cc48964c5-zf4n7:  agr-gateway-or-79656f9cc9-tvvgc 16635 (45.4 %)  agr-gateway-or-79656f9cc9-lq7z5 3772 (10.3 %)  agr-gateway-or-79656f9cc9-4zvzz 16266 (44.4 %)
+  agr-proxy-rp-5cc48964c5-dwc97:  agr-gateway-or-79656f9cc9-tvvgc 43 (2.6 %)  agr-gateway-or-79656f9cc9-lq7z5 511 (30.4 %)  agr-gateway-or-79656f9cc9-4zvzz 1125 (67.0 %)
+
+Rango aceptado por réplica: 23.3 % – 43.3 %  ->  NO CUMPLE

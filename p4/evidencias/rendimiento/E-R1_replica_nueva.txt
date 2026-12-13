@@ -1,0 +1,35 @@
+# Figura 13 · R1 · medida (d): réplica agregada durante la carga (2026-12-13T14:26:58-05:00)
+
+Carga: GET /api/elections con 20 clientes en paralelo durante 110 s desde agora-control. A los 20 s:
+
+$ date -Iseconds; kubectl -n agora scale deployment/agr-gateway-or --replicas=3
+2026-12-13T14:26:58-05:00
+deployment.apps/agr-gateway-or scaled
+Waiting for deployment "agr-gateway-or" rollout to finish: 2 of 3 updated replicas are available...
+deployment "agr-gateway-or" successfully rolled out
+
+$ SINCE=100s bash p4/rd1/reparto-por-replica.sh
+
+AGORA · Prototipo 4 · RD1 · Reparto de peticiones entre las réplicas de agr-gateway-or
+Fecha: 2026-12-13 14:28:07 -0500 · Ventana del log: since=100s · Réplicas listas del gateway: 3
+Upstream agr_gateway: least_conn sobre agr-gateway-or-headless.agora.svc.cluster.local:8080
+
+Peticiones al gateway: 25898 · errores 5xx: 0 (0.00 %) · réplicas que recibieron tráfico: 3 · ideal: 33.3 %
+
+Réplica (pod)                     Nodo           IP              Peticiones        %  urt medio    5xx  Primera petición          Lista desde
+agr-gateway-or-79656f9cc9-tvvgc    agora-control  10.42.0.26           12249    47.3%     14.1 ms      0  13/Dec/2026:19:26:38 +0000 2026-12-13T17:34:32Z
+agr-gateway-or-79656f9cc9-25ddv    agora-worker   10.42.1.45            7861    30.4%     28.3 ms      0  13/Dec/2026:19:26:38 +0000 2026-12-13T19:25:54Z
+agr-gateway-or-79656f9cc9-jvmrs    agora-control  10.42.0.57            5788    22.3%     20.1 ms      0  13/Dec/2026:19:27:09 +0000 2026-12-13T19:27:04Z
+
+Reparto dentro de cada réplica del proxy (cada una balancea con su propia cuenta de conexiones):
+  agr-proxy-rp-5cc48964c5-zf4n7:  agr-gateway-or-79656f9cc9-tvvgc 6948 (53.7 %)  agr-gateway-or-79656f9cc9-25ddv 2864 (22.1 %)  agr-gateway-or-79656f9cc9-jvmrs 3137 (24.2 %)
+  agr-proxy-rp-5cc48964c5-dwc97:  agr-gateway-or-79656f9cc9-tvvgc 5301 (40.9 %)  agr-gateway-or-79656f9cc9-25ddv 4997 (38.6 %)  agr-gateway-or-79656f9cc9-jvmrs 2651 (20.5 %)
+
+Rango aceptado por réplica: 23.3 % – 43.3 %  ->  NO CUMPLE
+(después: gateway de vuelta a 2 réplicas)
+
+Lectura (medida d): la réplica nueva agr-gateway-or-...-jvmrs quedó lista a las 19:27:04 UTC (columna "Lista desde")
+y recibió su primera petición a las 19:27:09 UTC ("Primera petición"): 5 s, frente a < 15 s esperado -> CUMPLE.
+0 respuestas 5xx durante el escalado. El "NO CUMPLE" del reparto no aplica a esta prueba: la ventana incluye los
+~30 s anteriores, cuando solo había 2 réplicas, así que la réplica nueva tiene menos peticiones por construcción. El
+reparto con 3 réplicas (medida a) se mide en las corridas de k6 de 3 réplicas (E-R1_reparto_3_replicas.txt).

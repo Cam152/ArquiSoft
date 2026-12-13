@@ -1,0 +1,17 @@
+# lb_voto-3x-run2 · https://192.168.100.69/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  10       488      16.3      85.2     364.2     802.4      0.00    488/488
+  25      1244      41.5      74.3     351.2     813.3      0.00    1244/1244
+  50      2457      81.9      87.2     339.2     702.5      0.04    2456/2457
+ 100      3928     130.9      87.5     960.1    1642.5      0.00    3928/3928
+ 200      5555     185.2     121.5    2835.0    3317.5      0.20    5544/5555
+       10 VUs · POST /votes          p50 45.0 ms · p95 233.5 ms · p99 784.9 ms · error 0.00 %
+       10 VUs · POST /auth/login     p50 110.4 ms · p95 456.9 ms · p99 755.4 ms · error 0.00 %
+       25 VUs · POST /votes          p50 45.1 ms · p95 304.6 ms · p99 805.7 ms · error 0.00 %
+       25 VUs · POST /auth/login     p50 99.9 ms · p95 409.9 ms · p99 810.4 ms · error 0.00 %
+       50 VUs · POST /votes          p50 64.3 ms · p95 259.6 ms · p99 620.7 ms · error 0.00 %
+       50 VUs · POST /auth/login     p50 111.0 ms · p95 429.6 ms · p99 723.6 ms · error 0.08 %
+      100 VUs · POST /votes          p50 56.8 ms · p95 242.9 ms · p99 677.6 ms · error 0.00 %
+      100 VUs · POST /auth/login     p50 240.0 ms · p95 1219.1 ms · p99 1809.7 ms · error 0.00 %
+      200 VUs · POST /votes          p50 100.1 ms · p95 267.9 ms · p99 388.5 ms · error 0.00 %
+      200 VUs · POST /auth/login     p50 184.3 ms · p95 3039.7 ms · p99 4126.5 ms · error 0.40 %

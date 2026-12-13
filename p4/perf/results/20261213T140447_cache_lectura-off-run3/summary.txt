@@ -1,0 +1,17 @@
+# cache_lectura-off-run3 · https://192.168.100.69/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+  50      2740      91.3      24.5     189.2     533.3      1.20    2707/2740
+ 200     11062     368.7      27.5     175.6     375.2      0.00    11062/11062
+ 500     22026     734.2      71.9     897.7    1724.0      0.00    22026/22026
+1000     31236    1041.2     258.6    2057.5    3669.8      5.49    29521/31236
+1500     26766     892.2     622.2    5140.6    8604.5     11.56    23673/26766
+       50 VUs · GET /results/{id}    p50 23.1 ms · p95 160.3 ms · p99 347.0 ms · error 1.31 %
+       50 VUs · GET /elections       p50 25.9 ms · p95 253.8 ms · p99 670.9 ms · error 1.09 %
+      200 VUs · GET /results/{id}    p50 25.3 ms · p95 140.0 ms · p99 239.0 ms · error 0.00 %
+      200 VUs · GET /elections       p50 30.2 ms · p95 226.1 ms · p99 467.6 ms · error 0.00 %
+      500 VUs · GET /elections       p50 80.4 ms · p95 1033.0 ms · p99 2629.3 ms · error 0.00 %
+      500 VUs · GET /results/{id}    p50 64.9 ms · p95 705.8 ms · p99 1238.9 ms · error 0.00 %
+     1000 VUs · GET /elections       p50 285.6 ms · p95 2361.9 ms · p99 3678.2 ms · error 0.38 %
+     1000 VUs · GET /results/{id}    p50 239.1 ms · p95 1430.7 ms · p99 3604.8 ms · error 10.60 %
+     1500 VUs · GET /elections       p50 675.1 ms · p95 7008.0 ms · p99 9242.4 ms · error 3.67 %
+     1500 VUs · GET /results/{id}    p50 584.3 ms · p95 4486.9 ms · p99 5385.1 ms · error 19.44 %
