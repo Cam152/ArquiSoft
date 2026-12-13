@@ -1,0 +1,578 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "kind": "Node",
+            "metadata": {
+                "annotations": {
+                    "alpha.kubernetes.io/provided-node-ip": "192.168.100.69",
+                    "flannel.alpha.coreos.com/backend-data": "{\"VNI\":1,\"VtepMAC\":\"ee:25:a4:2f:f9:6e\"}",
+                    "flannel.alpha.coreos.com/backend-type": "vxlan",
+                    "flannel.alpha.coreos.com/kube-subnet-manager": "true",
+                    "flannel.alpha.coreos.com/public-ip": "192.168.100.69",
+                    "k3s.io/hostname": "sebastian-Legion-Y540-15IRH",
+                    "k3s.io/internal-ip": "192.168.100.69",
+                    "k3s.io/node-args": "[\"server\",\"--node-name\",\"agora-control\",\"--node-ip\",\"192.168.100.69\",\"--flannel-iface\",\"wlp7s0\",\"--disable\",\"traefik\",\"--write-kubeconfig-mode\",\"644\"]",
+                    "k3s.io/node-config-hash": "5YRQOTOEVNC7TDYATOTYWA6TJ2TOST36NXEERBQ5WOPQFC643A5A====",
+                    "k3s.io/node-env": "{\"K3S_FLANNEL_VXLAN_PORT\":\"8472\",\"K3S_FLANNEL_VXLAN_VNI\":\"1\"}",
+                    "node.alpha.kubernetes.io/ttl": "0",
+                    "volumes.kubernetes.io/controller-managed-attach-detach": "true"
+                },
+                "creationTimestamp": "2026-12-13T16:59:33Z",
+                "finalizers": [
+                    "wrangler.cattle.io/node"
+                ],
+                "labels": {
+                    "agora-data": "true",
+                    "beta.kubernetes.io/arch": "amd64",
+                    "beta.kubernetes.io/instance-type": "k3s",
+                    "beta.kubernetes.io/os": "linux",
+                    "kubernetes.io/arch": "amd64",
+                    "kubernetes.io/hostname": "agora-control",
+                    "kubernetes.io/os": "linux",
+                    "node-role.kubernetes.io/control-plane": "true",
+                    "node.kubernetes.io/instance-type": "k3s"
+                },
+                "name": "agora-control",
+                "resourceVersion": "13871",
+                "uid": "9438b974-8e1a-42c6-a34e-b26dce80d2fa"
+            },
+            "spec": {
+                "podCIDR": "10.42.0.0/24",
+                "podCIDRs": [
+                    "10.42.0.0/24"
+                ],
+                "providerID": "k3s://agora-control"
+            },
+            "status": {
+                "addresses": [
+                    {
+                        "address": "192.168.100.69",
+                        "type": "InternalIP"
+                    },
+                    {
+                        "address": "sebastian-Legion-Y540-15IRH",
+                        "type": "Hostname"
+                    }
+                ],
+                "allocatable": {
+                    "cpu": "12",
+                    "ephemeral-storage": "199729482391",
+                    "hugepages-1Gi": "0",
+                    "hugepages-2Mi": "0",
+                    "memory": "15753668Ki",
+                    "pods": "110"
+                },
+                "capacity": {
+                    "cpu": "12",
+                    "ephemeral-storage": "210241560576",
+                    "hugepages-1Gi": "0",
+                    "hugepages-2Mi": "0",
+                    "memory": "15753668Ki",
+                    "pods": "110"
+                },
+                "conditions": [
+                    {
+                        "lastHeartbeatTime": "2026-12-13T20:14:39Z",
+                        "lastTransitionTime": "2026-12-13T16:59:33Z",
+                        "message": "kubelet has sufficient memory available",
+                        "reason": "KubeletHasSufficientMemory",
+                        "status": "False",
+                        "type": "MemoryPressure"
+                    },
+                    {
+                        "lastHeartbeatTime": "2026-12-13T20:14:39Z",
+                        "lastTransitionTime": "2026-12-13T16:59:33Z",
+                        "message": "kubelet has no disk pressure",
+                        "reason": "KubeletHasNoDiskPressure",
+                        "status": "False",
+                        "type": "DiskPressure"
+                    },
+                    {
+                        "lastHeartbeatTime": "2026-12-13T20:14:39Z",
+                        "lastTransitionTime": "2026-12-13T16:59:33Z",
+                        "message": "kubelet has sufficient PID available",
+                        "reason": "KubeletHasSufficientPID",
+                        "status": "False",
+                        "type": "PIDPressure"
+                    },
+                    {
+                        "lastHeartbeatTime": "2026-12-13T20:14:39Z",
+                        "lastTransitionTime": "2026-12-13T16:59:33Z",
+                        "message": "kubelet is posting ready status",
+                        "reason": "KubeletReady",
+                        "status": "True",
+                        "type": "Ready"
+                    }
+                ],
+                "daemonEndpoints": {
+                    "kubeletEndpoint": {
+                        "Port": 10250
+                    }
+                },
+                "declaredFeatures": [
+                    "ExtendWebSocketsToKubelet",
+                    "InPlacePodLevelResourcesVerticalScaling",
+                    "InPlacePodVerticalScalingInitContainers",
+                    "RestartAllContainersOnContainerExits"
+                ],
+                "features": {
+                    "supplementalGroupsPolicy": true
+                },
+                "images": [
+                    {
+                        "names": [
+                            "docker.io/library/mongo@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02",
+                            "docker.io/library/mongo:7"
+                        ],
+                        "sizeBytes": 301365347
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-auth-lo@sha256:b01f33a069b01b630843530d8a7db27e9697a658bad529afc55068b21350bedc",
+                            "ghcr.io/cam152/arquisoft/agr-auth-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 120594715
+                    },
+                    {
+                        "names": [
+                            "docker.io/library/postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6",
+                            "docker.io/library/postgres:16-alpine"
+                        ],
+                        "sizeBytes": 119010005
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-voter-lo@sha256:9fe77ce8f81369f53d507f45de5db8adf7cdd18548b91783c89098cec5ca4f14",
+                            "ghcr.io/cam152/arquisoft/agr-voter-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 98652314
+                    },
+                    {
+                        "names": [
+                            "docker.io/library/rabbitmq@sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281",
+                            "docker.io/library/rabbitmq:3.13-management-alpine"
+                        ],
+                        "sizeBytes": 86010939
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-web-fr@sha256:b47410256961d4aca91acc7a8d6d705fcc8303ae3037b9cf5f297c5f824bf503",
+                            "ghcr.io/cam152/arquisoft/agr-web-fr:p4-maicol"
+                        ],
+                        "sizeBytes": 85874065
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-election-lo@sha256:64bebd3cb6c65a80594b8240526a61f520c5e482c5483bb40c41f9fa30439e35",
+                            "ghcr.io/cam152/arquisoft/agr-election-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 68189205
+                    },
+                    {
+                        "names": [
+                            "docker.io/rancher/klipper-helm@sha256:e2289066485f0bd74730401d3fbd91f6918c5e5bd100943aa743b6f39dfc3019",
+                            "docker.io/rancher/klipper-helm:v0.14.0-build20261106"
+                        ],
+                        "sizeBytes": 63855335
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-gateway-or@sha256:1d002ca502ff9760bc53cc280edbb4e0ae5a91082d5c7a1947dd9d1789ee6531",
+                            "ghcr.io/cam152/arquisoft/agr-gateway-or:p4-maicol"
+                        ],
+                        "sizeBytes": 61565162
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-audit-lo@sha256:ef2fdb769255c66e738c1642f28b11c40fe8ad3dd82efc5d5d3130d1b9b15909",
+                            "ghcr.io/cam152/arquisoft/agr-audit-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 60986154
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-interop-io@sha256:d1937ad30378ed89b606adc26831df32501d3aafb9322cc8cf3cdedf12df979a",
+                            "ghcr.io/cam152/arquisoft/agr-interop-io:p4-maicol"
+                        ],
+                        "sizeBytes": 56220759
+                    },
+                    {
+                        "names": [
+                            "docker.io/rancher/mirrored-coredns-coredns@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26",
+                            "docker.io/rancher/mirrored-coredns-coredns:1.15.0"
+                        ],
+                        "sizeBytes": 24863824
+                    },
+                    {
+                        "names": [
+                            "docker.io/rancher/mirrored-metrics-server@sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b",
+                            "docker.io/rancher/mirrored-metrics-server:v0.9.1"
+                        ],
+                        "sizeBytes": 23577923
+                    },
+                    {
+                        "names": [
+                            "docker.io/library/redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+                            "docker.io/library/redis:7-alpine"
+                        ],
+                        "sizeBytes": 16432706
+                    },
+                    {
+                        "names": [
+                            "docker.io/rancher/local-path-provisioner@sha256:e757967a5ec338f6a9b371c5a9688bedaa8c3578ea3dd4db329ea0084be0a86f",
+                            "docker.io/rancher/local-path-provisioner:v0.0.37"
+                        ],
+                        "sizeBytes": 15066012
+                    },
+                    {
+                        "names": [
+                            "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+                            "docker.io/rancher/klipper-lb:v0.4.18"
+                        ],
+                        "sizeBytes": 8334791
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-vote-lo@sha256:c049d88713c923ff15c5c94db91fca8c3b641cd28ff68639fdcea089f74cd56a",
+                            "ghcr.io/cam152/arquisoft/agr-vote-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 7506609
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-results-lo@sha256:18b5993121c75f530b94abf4cdef74a6d407829b832a15114dcfe745cdc43dd6",
+                            "ghcr.io/cam152/arquisoft/agr-results-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 5791456
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-proxy-rp@sha256:7fc0878c44199078088d8c3317cf82f09cf0681b1d39efd384f25551a6c1f023",
+                            "ghcr.io/cam152/arquisoft/agr-proxy-rp:p4-maicol"
+                        ],
+                        "sizeBytes": 4746195
+                    },
+                    {
+                        "names": [
+                            "docker.io/library/busybox@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4",
+                            "docker.io/rancher/mirrored-library-busybox@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e",
+                            "docker.io/library/busybox:latest",
+                            "docker.io/rancher/mirrored-library-busybox:1.38.0"
+                        ],
+                        "sizeBytes": 2236767
+                    },
+                    {
+                        "names": [
+                            "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                            "docker.io/library/busybox:1.36"
+                        ],
+                        "sizeBytes": 2217006
+                    },
+                    {
+                        "names": [
+                            "docker.io/rancher/mirrored-pause@sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4",
+                            "docker.io/rancher/mirrored-pause:3.10.2"
+                        ],
+                        "sizeBytes": 320805
+                    }
+                ],
+                "nodeInfo": {
+                    "architecture": "amd64",
+                    "bootID": "3db75c8c-08ea-4b68-8263-444a4382d3ed",
+                    "containerRuntimeVersion": "containerd://2.3.7-k3s1",
+                    "kernelVersion": "7.0.0-48-generic",
+                    "kubeProxyVersion": "",
+                    "kubeletVersion": "v1.37.3+k3s1",
+                    "machineID": "3edebc29308a4af2913d917788dc1c9d",
+                    "operatingSystem": "linux",
+                    "osImage": "Ubuntu 26.04.1 LTS",
+                    "runningInUserNamespace": false,
+                    "swap": {
+                        "capacity": 4294963200
+                    },
+                    "systemUUID": "edc63e9c-7002-11ea-80db-f875a4fcb86f"
+                },
+                "runtimeHandlers": [
+                    {
+                        "features": {
+                            "recursiveReadOnlyMounts": true,
+                            "userNamespaces": true
+                        },
+                        "name": ""
+                    },
+                    {
+                        "features": {
+                            "recursiveReadOnlyMounts": true,
+                            "userNamespaces": true
+                        },
+                        "name": "runc"
+                    },
+                    {
+                        "features": {
+                            "recursiveReadOnlyMounts": false,
+                            "userNamespaces": false
+                        },
+                        "name": "runhcs-wcow-process"
+                    }
+                ]
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "Node",
+            "metadata": {
+                "annotations": {
+                    "alpha.kubernetes.io/provided-node-ip": "192.168.100.67",
+                    "flannel.alpha.coreos.com/backend-data": "{\"VNI\":1,\"VtepMAC\":\"0e:2f:82:ff:45:1f\"}",
+                    "flannel.alpha.coreos.com/backend-type": "vxlan",
+                    "flannel.alpha.coreos.com/kube-subnet-manager": "true",
+                    "flannel.alpha.coreos.com/public-ip": "192.168.100.67",
+                    "k3s.io/hostname": "sebastian-Lenovo-Z50-70",
+                    "k3s.io/internal-ip": "192.168.100.67",
+                    "k3s.io/node-args": "[\"agent\",\"--node-name\",\"agora-worker\",\"--node-ip\",\"192.168.100.67\",\"--flannel-iface\",\"wlp2s0\"]",
+                    "k3s.io/node-config-hash": "2673JNCI6WPGVSP26NTNZ4H7TFXX4XL3MA7MDDMRSOVLUBWVE46A====",
+                    "k3s.io/node-env": "{\"K3S_FLANNEL_VXLAN_PORT\":\"8472\",\"K3S_FLANNEL_VXLAN_VNI\":\"1\",\"K3S_TOKEN\":\"********\",\"K3S_URL\":\"https://192.168.100.69:6443\"}",
+                    "node.alpha.kubernetes.io/ttl": "0",
+                    "volumes.kubernetes.io/controller-managed-attach-detach": "true"
+                },
+                "creationTimestamp": "2026-12-13T17:05:45Z",
+                "finalizers": [
+                    "wrangler.cattle.io/node"
+                ],
+                "labels": {
+                    "beta.kubernetes.io/arch": "amd64",
+                    "beta.kubernetes.io/instance-type": "k3s",
+                    "beta.kubernetes.io/os": "linux",
+                    "kubernetes.io/arch": "amd64",
+                    "kubernetes.io/hostname": "agora-worker",
+                    "kubernetes.io/os": "linux",
+                    "node.kubernetes.io/instance-type": "k3s"
+                },
+                "name": "agora-worker",
+                "resourceVersion": "13860",
+                "uid": "f64f1082-e65c-4d3b-8d9b-0424d8928c58"
+            },
+            "spec": {
+                "podCIDR": "10.42.1.0/24",
+                "podCIDRs": [
+                    "10.42.1.0/24"
+                ],
+                "providerID": "k3s://agora-worker"
+            },
+            "status": {
+                "addresses": [
+                    {
+                        "address": "192.168.100.67",
+                        "type": "InternalIP"
+                    },
+                    {
+                        "address": "sebastian-Lenovo-Z50-70",
+                        "type": "Hostname"
+                    }
+                ],
+                "allocatable": {
+                    "cpu": "4",
+                    "ephemeral-storage": "94089429943",
+                    "hugepages-1Gi": "0",
+                    "hugepages-2Mi": "0",
+                    "memory": "12138332Ki",
+                    "pods": "110"
+                },
+                "capacity": {
+                    "cpu": "4",
+                    "ephemeral-storage": "99041505280",
+                    "hugepages-1Gi": "0",
+                    "hugepages-2Mi": "0",
+                    "memory": "12138332Ki",
+                    "pods": "110"
+                },
+                "conditions": [
+                    {
+                        "lastHeartbeatTime": "2026-12-13T20:14:19Z",
+                        "lastTransitionTime": "2026-12-13T17:05:45Z",
+                        "message": "kubelet has sufficient memory available",
+                        "reason": "KubeletHasSufficientMemory",
+                        "status": "False",
+                        "type": "MemoryPressure"
+                    },
+                    {
+                        "lastHeartbeatTime": "2026-12-13T20:14:19Z",
+                        "lastTransitionTime": "2026-12-13T17:05:45Z",
+                        "message": "kubelet has no disk pressure",
+                        "reason": "KubeletHasNoDiskPressure",
+                        "status": "False",
+                        "type": "DiskPressure"
+                    },
+                    {
+                        "lastHeartbeatTime": "2026-12-13T20:14:19Z",
+                        "lastTransitionTime": "2026-12-13T17:05:45Z",
+                        "message": "kubelet has sufficient PID available",
+                        "reason": "KubeletHasSufficientPID",
+                        "status": "False",
+                        "type": "PIDPressure"
+                    },
+                    {
+                        "lastHeartbeatTime": "2026-12-13T20:14:19Z",
+                        "lastTransitionTime": "2026-12-13T17:05:45Z",
+                        "message": "kubelet is posting ready status",
+                        "reason": "KubeletReady",
+                        "status": "True",
+                        "type": "Ready"
+                    }
+                ],
+                "daemonEndpoints": {
+                    "kubeletEndpoint": {
+                        "Port": 10250
+                    }
+                },
+                "declaredFeatures": [
+                    "ExtendWebSocketsToKubelet",
+                    "InPlacePodLevelResourcesVerticalScaling",
+                    "InPlacePodVerticalScalingInitContainers",
+                    "RestartAllContainersOnContainerExits"
+                ],
+                "features": {
+                    "supplementalGroupsPolicy": true
+                },
+                "images": [
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-auth-lo@sha256:b01f33a069b01b630843530d8a7db27e9697a658bad529afc55068b21350bedc",
+                            "ghcr.io/cam152/arquisoft/agr-auth-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 120594715
+                    },
+                    {
+                        "names": [
+                            "docker.io/library/postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6",
+                            "docker.io/library/postgres:16-alpine"
+                        ],
+                        "sizeBytes": 119010005
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-voter-lo@sha256:9fe77ce8f81369f53d507f45de5db8adf7cdd18548b91783c89098cec5ca4f14",
+                            "ghcr.io/cam152/arquisoft/agr-voter-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 98652314
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-web-fr@sha256:b47410256961d4aca91acc7a8d6d705fcc8303ae3037b9cf5f297c5f824bf503",
+                            "ghcr.io/cam152/arquisoft/agr-web-fr:p4-maicol"
+                        ],
+                        "sizeBytes": 85874065
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-election-lo@sha256:64bebd3cb6c65a80594b8240526a61f520c5e482c5483bb40c41f9fa30439e35",
+                            "ghcr.io/cam152/arquisoft/agr-election-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 68189205
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-gateway-or@sha256:1d002ca502ff9760bc53cc280edbb4e0ae5a91082d5c7a1947dd9d1789ee6531",
+                            "ghcr.io/cam152/arquisoft/agr-gateway-or:p4-maicol"
+                        ],
+                        "sizeBytes": 61565162
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-audit-lo@sha256:ef2fdb769255c66e738c1642f28b11c40fe8ad3dd82efc5d5d3130d1b9b15909",
+                            "ghcr.io/cam152/arquisoft/agr-audit-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 60986154
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-interop-io@sha256:d1937ad30378ed89b606adc26831df32501d3aafb9322cc8cf3cdedf12df979a",
+                            "ghcr.io/cam152/arquisoft/agr-interop-io:p4-maicol"
+                        ],
+                        "sizeBytes": 56220759
+                    },
+                    {
+                        "names": [
+                            "docker.io/rancher/klipper-lb@sha256:fb8981e8c235a6e276dc94033948e60f1a82219c579629b957dfa1d640b64a72",
+                            "docker.io/rancher/klipper-lb:v0.4.18"
+                        ],
+                        "sizeBytes": 8334791
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-vote-lo@sha256:c049d88713c923ff15c5c94db91fca8c3b641cd28ff68639fdcea089f74cd56a",
+                            "ghcr.io/cam152/arquisoft/agr-vote-lo:p4-maicol"
+                        ],
+                        "sizeBytes": 7506609
+                    },
+                    {
+                        "names": [
+                            "ghcr.io/cam152/arquisoft/agr-proxy-rp@sha256:7fc0878c44199078088d8c3317cf82f09cf0681b1d39efd384f25551a6c1f023",
+                            "ghcr.io/cam152/arquisoft/agr-proxy-rp:p4-maicol"
+                        ],
+                        "sizeBytes": 4746195
+                    },
+                    {
+                        "names": [
+                            "docker.io/library/busybox@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4",
+                            "docker.io/library/busybox:latest"
+                        ],
+                        "sizeBytes": 2236767
+                    },
+                    {
+                        "names": [
+                            "docker.io/rancher/mirrored-pause@sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4",
+                            "docker.io/rancher/mirrored-pause:3.10.2"
+                        ],
+                        "sizeBytes": 320805
+                    }
+                ],
+                "nodeInfo": {
+                    "architecture": "amd64",
+                    "bootID": "ab7f28ef-d01f-4252-a136-c467e7d0af92",
+                    "containerRuntimeVersion": "containerd://2.3.7-k3s1",
+                    "kernelVersion": "6.8.0-138-generic",
+                    "kubeProxyVersion": "",
+                    "kubeletVersion": "v1.37.3+k3s1",
+                    "machineID": "4fb3ed553ee6409888b18982d483388a",
+                    "operatingSystem": "linux",
+                    "osImage": "Ubuntu 22.04.5 LTS",
+                    "runningInUserNamespace": false,
+                    "swap": {
+                        "capacity": 6143602688
+                    },
+                    "systemUUID": "c8ea2f75-ae78-11e4-a961-68f72883864c"
+                },
+                "runtimeHandlers": [
+                    {
+                        "features": {
+                            "recursiveReadOnlyMounts": true,
+                            "userNamespaces": true
+                        },
+                        "name": ""
+                    },
+                    {
+                        "features": {
+                            "recursiveReadOnlyMounts": true,
+                            "userNamespaces": true
+                        },
+                        "name": "runc"
+                    },
+                    {
+                        "features": {
+                            "recursiveReadOnlyMounts": false,
+                            "userNamespaces": false
+                        },
+                        "name": "runhcs-wcow-process"
+                    }
+                ]
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

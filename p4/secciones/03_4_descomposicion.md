@@ -9,89 +9,10 @@ cada módulo va el componente que lo implementa. Frente al Prototipo 3 hay dos m
 (IO1) y **(9) Tolerancia a fallas** (CF4). El módulo (7) Acceso seguro suma dos funcionalidades. Lo nuevo del
 Prototipo 4 está resaltado.
 
-```mermaid
-flowchart TB
-  AGORA(["AGORA"])
+<figure><img src="../../artifacts/p4_descomposicion.png" alt="Vista de descomposición del P4"><figcaption>Figura 4. Vista de descomposición del Prototipo 4, con las convenciones del P3. Generada con <code>.venv/bin/python p4/gen_diagramas.py descomposicion</code>.</figcaption></figure>
 
-  subgraph M1["(1) Autenticación · agr-auth-lo"]
-    direction TB
-    F11["1.1 Iniciar sesión"]; F12["1.2 Emitir JWT"]; F13["1.3 Validar JWT"]
-    F14["1.4 Contar intentos fallidos"]; F15["1.5 Bloquear la cuenta"]
-  end
-
-  subgraph M2["(2) Gestión de elecciones · agr-election-lo"]
-    direction TB
-    subgraph M21["(2.1) Elecciones"]
-      F211["2.1.1 Crear"]; F212["2.1.2 Editar"]; F213["2.1.3 Eliminar"]
-      F214["2.1.4 Listar y consultar"]; F215["2.1.5 Abrir"]; F216["2.1.6 Cerrar"]
-    end
-    subgraph M22["(2.2) Candidatos"]
-      F221["2.2.1 Agregar"]; F222["2.2.2 Quitar"]; F223["2.2.3 Consultar"]
-    end
-  end
-
-  subgraph M3["(3) Participación · agr-voter-lo"]
-    direction TB
-    F31["3.1 Marcar participación"]; F32["3.2 Rechazar un segundo voto"]; F33["3.3 Desmarcar"]
-  end
-
-  subgraph M4["(4) Votación · agr-gateway-or y agr-vote-lo"]
-    direction TB
-    F41["4.1 Emitir voto (saga)"]; F42["4.2 Guardar voto anónimo"]
-    F43["4.3 Evitar duplicados"]; F44["4.4 Publicar VoteRegistered"]
-  end
-
-  subgraph M5["(5) Resultados · agr-results-lo y agr-gateway-or"]
-    direction TB
-    F51["5.1 Contar votos"]; F52["5.2 Ignorar eventos repetidos"]
-    F53["5.3 Consultar resultados"]; F54["5.4 Transmitir en vivo"]
-  end
-
-  subgraph M6["(6) Auditoría · agr-audit-lo"]
-    direction TB
-    subgraph M61["(6.1) Registro"]
-      F611["6.1.1 Registrar evento"]; F612["6.1.2 Encadenar"]
-      F613["6.1.3 Encadenar previos"]; F614["6.1.4 Consultar eventos"]
-    end
-    subgraph M62["(6.2) Verificación de integridad"]
-      F621["6.2.1 Verificar la cadena"]
-    end
-  end
-
-  subgraph M7["(7) Acceso seguro · agr-proxy-rp"]
-    direction TB
-    F71["7.1 Cifrar el canal"]; F72["7.2 Enrutar peticiones"]; F73["7.3 Proteger la entrada"]
-    F74["7.4 Limitar inicio de sesión por IP"]; F75["7.5 Repartir entre réplicas del gateway"]
-    F76["7.6 Rechazar métodos sin revelar la tecnología"]; F77["7.7 Enrutar y limitar a sistemas externos"]
-  end
-
-  subgraph M8["(8) Interoperabilidad · agr-interop-io"]
-    direction TB
-    subgraph M81["(8.1) Contrato"]
-      F811["8.1.1 Publicar el contrato OpenAPI"]
-    end
-    subgraph M82["(8.2) Consulta para sistemas externos"]
-      F821["8.2.1 Autenticar al sistema externo"]; F822["8.2.2 Listar elecciones"]
-      F823["8.2.3 Consultar una elección"]; F824["8.2.4 Consultar resultados en JSON o CSV"]
-      F825["8.2.5 Informar errores (RFC 9457)"]
-    end
-  end
-
-  subgraph M9["(9) Tolerancia a fallas · agr-gateway-or"]
-    direction TB
-    F91["9.1 Abrir el circuito de un servicio"]; F92["9.2 Probar de nuevo (semiabierto)"]
-    F93["9.3 Reintentar lecturas"]; F94["9.4 Consultar el estado de los circuitos"]
-  end
-
-  M1 & M2 & M3 & M4 & M5 & M6 & M7 & M8 & M9 -- "is part of" --> AGORA
-
-  classDef nuevo fill:#fff3c4,stroke:#b7791f,stroke-width:2px,color:#000;
-  class M8,M81,M82,M9,F76,F77,F75,F811,F821,F822,F823,F824,F825,F91,F92,F93,F94 nuevo;
-```
-
-**Notación.** Cada caja es un elemento de la descomposición; un elemento dentro de otro *is part of* ese otro. Los
-módulos llevan, después del punto, el componente que los implementa. En amarillo, lo nuevo o lo modificado en el
-Prototipo 4.
+**Notación.** Cada caja es un elemento de la descomposición; cada línea une un elemento con aquel del que *is part of*. Debajo
+de cada módulo va el componente que lo implementa. En rojo, lo nuevo del Prototipo 4; en amarillo, lo que se modificó.
 
 #### 3.4.2 Descripción de los elementos arquitectónicos y sus relaciones
 
@@ -140,14 +61,5 @@ Prototipo 4.
 - Como en el P3, las decisiones de despliegue (réplicas, Service Discovery, Cluster, autoscaling y NetworkPolicies) no
   son funciones del sistema y no aparecen en esta vista; están en las estructuras de despliegue y C&C.
 
-#### 3.4.3 Descripción de los patrones arquitectónicos utilizados
-
-| Patrón | Cómo se aplica |
-|---|---|
-| **Descomposición funcional jerárquica** | Módulos, submódulos y funcionalidades con la relación *is part of*. |
-| **Descomposición por capacidad de negocio** | Cada módulo es una capacidad del dominio. La interoperabilidad es una capacidad propia (publicar resultados a otros sistemas), no una variante de (5). |
-| **Adapter** | (8) traduce el modelo interno de (2) y (5) a un contrato externo estable, sin cambiar esos módulos. |
-| **Alta cohesión y bajo acoplamiento** | (8) depende solo del contrato público del gateway, y los sistemas externos dependen solo del contrato de (8). Un cambio interno en (2) o (5) se absorbe en (8). |
-| **Separación de responsabilidades** | La tolerancia a fallas (9) está en un módulo propio y no se repite en cada cliente del gateway. |
 
 <!-- FIN sección Camilo: 3.4 -->

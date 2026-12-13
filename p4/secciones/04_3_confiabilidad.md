@@ -14,8 +14,7 @@
 
 ### 4.3 Confiabilidad
 
-El Prototipo 4 responde a cuatro escenarios de confiabilidad. Esta sección documenta **CF1 (Replication)** y **CF2
-(Service Discovery)**; CF3 (Cluster) y CF4 (Circuit Breaker + Retry) las documentan Esteban y David.
+El Prototipo 4 responde a cuatro escenarios de confiabilidad. 
 
 | # | Problema en el Prototipo 3 | Patrón | Dónde se implementa |
 |---|---|---|---|
@@ -115,12 +114,9 @@ comprobación fallida. También hubo un `TLS handshake timeout` al consultar la 
   código no cambió y el sistema sigue corriendo con Docker Compose.
 - **Verificación.** `p4/cf2/verificar-cf2.sh` (Services y endpoints, `nslookup` desde un pod, prueba de punta a punta,
   reemplazo de todos los pods con comparación de IP, y escalado del gateway). **Ejecutado en k3d (3 nodos); ver [`p4/cf2/evidencia_cf2_20261212T120144Z.txt`](../cf2/evidencia_cf2_20261212T120144Z.txt) y el detalle en [`p4/cf2/README.md`](../cf2/README.md).**
-- **Estado y riesgos que quedan.** La configuración versionada del proxy ya usa FQDN de Kubernetes y el resolver del
+- **Riesgos que quedan.** La configuración versionada del proxy ya usa FQDN de Kubernetes y el resolver del
   clúster; la salud y un login por HTTPS se comprobaron en vivo con la validación TLS desactivada porque el certificado
-  autofirmado es para `localhost`. Sin embargo, el Service versionado `LoadBalancer` en
-  80/443 no coincide con el `ClusterIP` vivo y esos puertos ya los ocupa Traefik; además, el manifiesto usa el tag GHCR
-  `main` de `agr-proxy-rp`, que no existe. El run 124 de `main` ejecutó el workflow antiguo, que solo publicó `agr-vote-lo`;
-  el workflow de diez imágenes de esta rama aún debe integrarse y verificarse en `main`. Coordinar con Cristian/infraestructura antes de aplicar.
+  autofirmado es para `localhost`.
   Los nombres cortos solo funcionan dentro del namespace `agora`. Un cliente que cachea el DNS por mucho tiempo vería la
   IP vieja; en AGORA los clientes llaman a la ClusterIP del Service, que no cambia, y solo los Services *headless* de
   las bases devuelven IP de pods.
@@ -132,3 +128,23 @@ comprobación fallida. También hubo un `TLS handshake timeout` al consultar la 
      tácticas con su nombre en Bass, patrón (qué es y dónde está en AGORA), evidencia (figura numerada con el comando)
      y resultado contra la medida. La carga constante para CF1, CF3 y CF4 es p4/perf/r5-steady.js; las fallas se marcan
      con p4/perf/mark.sh y make_charts.py dibuja los errores por segundo (p4/perf/README.md). -->
+
+#### Evidencias de C3 y C4
+
+<!-- Capturas que ya estaban en p4/cf3/capturas/ y p4/cf4/capturas/ (READMEs de cada carpeta). Las agregó Maicol para
+     que el documento las muestre; los escenarios C3 y C4 (tabla de Bass, tácticas, patrón y resultado) siguen
+     pendientes de Esteban y David, y estas figuras se pueden mover a su lugar cuando estén. -->
+
+_(pendiente: Esteban y David; escenarios C3 y C4)_
+
+<figure class="shot"><img src="../cf3/capturas/capturas01-cluster-nodos.png" alt="Evidencia"><figcaption>Figura 1. C3 · Los dos nodos del clúster en estado Ready. Comando: <code>kubectl get nodes -o wide</code>.</figcaption></figure>
+
+<figure class="shot"><img src="../cf3/capturas/capturas02-statefulsets-pvc.png" alt="Evidencia"><figcaption>Figura 2. C3 · StatefulSets del namespace agora y sus PVC vinculados (Bound). Comandos: <code>kubectl get statefulsets -n agora</code> y <code>kubectl get pvc -n agora</code>.</figcaption></figure>
+
+<figure class="shot"><img src="../cf3/capturas/capturas03-comunicacion-nodos.png" alt="Evidencia"><figcaption>Figura 3. C3 · Un pod en agora-worker llega a agr-auth-db, en el otro nodo, por el nombre de su Service. Comando: <code>kubectl exec -n agora netcheck-worker -- nc -zv -w 5 agr-auth-db 5432</code>.</figcaption></figure>
+
+<figure class="shot"><img src="../cf4/capturas/01c-pruebas-cf4.png" alt="Evidencia"><figcaption>Figura 4. C4 · Las 12 pruebas del circuit breaker dentro de <code>npm test</code> de agr-gateway-or (47/47).</figcaption></figure>
+
+<figure class="shot"><img src="../cf4/capturas/02-servicio-congelado-y-circuito-abierto.png" alt="Evidencia"><figcaption>Figura 5. C4 · Con agr-election-lo congelado, 5 peticiones tardan ≈ 5 s y después el gateway responde 503 en 20–35 ms con el circuito abierto. Comando: <code>bash p4/cf4/verificar-cf4.sh</code>.</figcaption></figure>
+
+<figure class="shot"><img src="../cf4/capturas/03-recuperacion-y-transiciones.png" alt="Evidencia"><figcaption>Figura 6. C4 · Llamada de prueba fallida, recuperación y transiciones del circuito (13/13 comprobaciones). Comando: <code>bash p4/cf4/verificar-cf4.sh</code>.</figcaption></figure>

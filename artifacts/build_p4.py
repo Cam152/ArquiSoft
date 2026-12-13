@@ -41,7 +41,7 @@ INDEX = [
     ("04_2_rendimiento.md", "### 4.2 Rendimiento y escalabilidad", "Maicol"),
     ("04_3_confiabilidad.md", "### 4.3 Confiabilidad", "Camilo"),
     ("04_4_interoperabilidad.md", "### 4.4 Interoperabilidad", "Miguel"),
-    ("05_conclusiones.md", "## 5. Conclusiones", "Esteban"),
+    # 05_conclusiones.md queda fuera: el enunciado (§3.1) no pide conclusiones.
 ]
 
 LINK = re.compile(r'(!?\[[^\]]*\]\(|src=")([^)"\s]+)')
@@ -55,6 +55,25 @@ def relink(text):
             return m.group(0)
         return m.group(1) + os.path.relpath(os.path.normpath(SECTIONS / url), HERE)
     return LINK.sub(fix, text)
+
+
+FIG_DEF = re.compile(r"(?:<figcaption>|\*\*)Figura (\d+)\.")
+FIG_REF = re.compile(r"\b(Figuras? )(\d+(?:(?:, | y )\d+)*)")
+
+
+def renumber(text, start):
+    """Numeración continua de figuras (PLAN_P4 §4.4). Cada autor numera las suyas como quiera dentro de su sección;
+    aquí se renumeran en el orden en que aparecen sus pies ("<figcaption>Figura n." o "**Figura n.**") y se corrigen
+    las menciones de la misma sección. Devuelve el texto y el siguiente número libre."""
+    mapping = {}
+    for m in FIG_DEF.finditer(re.sub(r"<!--.*?-->", "", text, flags=re.S)):
+        if m.group(1) not in mapping:
+            mapping[m.group(1)] = str(start + len(mapping))
+
+    def fix(m):
+        return m.group(1) + re.sub(r"\d+", lambda n: mapping.get(n.group(0), n.group(0)), m.group(2))
+
+    return FIG_REF.sub(fix, text), start + len(mapping)
 
 
 PENDING = re.compile(r"_\(pendiente[^)]*\)_|\|\s*\|\s*\|\s*$", re.M)
@@ -94,6 +113,7 @@ def assemble():
         "<!-- p4_1b.md · GENERADO por artifacts/build_p4.py a partir de p4/secciones/ (PLAN_P4 §4.2). "
         "No se edita a mano: se edita la sección y se vuelve a correr el script. -->"
     ], []
+    next_fig = 1
     for name, title, author in INDEX:
         if name is None:
             parts.append(title)
@@ -106,7 +126,8 @@ def assemble():
         text = path.read_text(encoding="utf-8").strip()
         n_pending = len(PENDING.findall(re.sub(r"<!--.*?-->", "", text, flags=re.S)))
         report.append(f"{'PENDIENTE' if n_pending else 'ok':10} {name:28} ({author}){f' · {n_pending} marcas o filas vacías' if n_pending else ''}")
-        parts.append(relink(text))
+        text, next_fig = renumber(relink(text), next_fig)
+        parts.append(text)
     return "\n\n".join(parts) + "\n", report
 
 
