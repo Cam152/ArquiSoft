@@ -118,6 +118,9 @@ downloads/
 eggs/
 .eggs/
 lib/
+# Las librerías de k6 de las pruebas de rendimiento sí van en Git (la regla lib/ de Python las ocultaba)
+!p3/perf/lib/
+!p4/perf/lib/
 lib64/
 parts/
 sdist/
