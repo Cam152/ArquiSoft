@@ -1,0 +1,24 @@
+# R1 · Reparto de least_conn entre 3 réplicas del gateway (log del proxy) · 2026-12-13T15:37:11-05:00 · sebastian@sebastian-Legion-Y540-15IRH
+
+$ for d in p4/perf/results/*_lb_lectura-3x-run*; do echo "== ${d##*/}"; grep -E '^(Peticiones al|Réplica|agr-gateway-or-|Rango)' $d/reparto.txt; done
+== 20261213T131526_lb_lectura-3x-run1
+Peticiones al gateway: 57124 · errores 5xx: 1795 (3.14 %) · réplicas que recibieron tráfico: 3 · ideal: 33.3 %
+Réplica (pod)                     Nodo           IP              Peticiones        %  urt medio    5xx  Primera petición          Lista desde
+agr-gateway-or-79656f9cc9-tvvgc    agora-control  10.42.0.26           20234    35.4%    523.4 ms     33  13/Dec/2026:18:17:06 +0000 2026-12-13T17:34:32Z
+agr-gateway-or-79656f9cc9-8wd59    agora-worker   10.42.1.36           15434    27.0%   1159.9 ms   1730  13/Dec/2026:18:17:06 +0000 2026-12-13T17:58:00Z
+agr-gateway-or-79656f9cc9-sd8g4    agora-control  10.42.0.45           21456    37.6%    636.2 ms     32  13/Dec/2026:18:17:06 +0000 2026-12-13T18:14:45Z
+Rango aceptado por réplica: 23.3 % – 43.3 %  ->  CUMPLE
+== 20261213T132347_lb_lectura-3x-run2
+Peticiones al gateway: 40686 · errores 5xx: 961 (2.36 %) · réplicas que recibieron tráfico: 3 · ideal: 33.3 %
+Réplica (pod)                     Nodo           IP              Peticiones        %  urt medio    5xx  Primera petición          Lista desde
+agr-gateway-or-79656f9cc9-tvvgc    agora-control  10.42.0.26           14459    35.5%   1029.0 ms    142  13/Dec/2026:18:26:08 +0000 2026-12-13T17:34:32Z
+agr-gateway-or-79656f9cc9-8wd59    agora-worker   10.42.1.36           11296    27.8%   1360.3 ms    634  13/Dec/2026:18:26:08 +0000 2026-12-13T17:58:00Z
+agr-gateway-or-79656f9cc9-sd8g4    agora-control  10.42.0.45           14931    36.7%    994.7 ms    185  13/Dec/2026:18:26:08 +0000 2026-12-13T18:14:45Z
+Rango aceptado por réplica: 23.3 % – 43.3 %  ->  CUMPLE
+== 20261213T140038_lb_lectura-3x-run3
+Peticiones al gateway: 38352 · errores 5xx: 1292 (3.37 %) · réplicas que recibieron tráfico: 3 · ideal: 33.3 %
+Réplica (pod)                     Nodo           IP              Peticiones        %  urt medio    5xx  Primera petición          Lista desde
+agr-gateway-or-79656f9cc9-tvvgc    agora-control  10.42.0.26           16678    43.5%    410.1 ms     79  13/Dec/2026:19:04:06 +0000 2026-12-13T17:34:32Z
+agr-gateway-or-79656f9cc9-lq7z5    agora-worker   10.42.1.41            4283    11.2%   1412.0 ms   1117  13/Dec/2026:19:04:06 +0000 2026-12-13T18:55:20Z
+agr-gateway-or-79656f9cc9-4zvzz    agora-control  10.42.0.52           17391    45.3%    446.2 ms     96  13/Dec/2026:19:04:06 +0000 2026-12-13T18:59:57Z
+Rango aceptado por réplica: 23.3 % – 43.3 %  ->  NO CUMPLE

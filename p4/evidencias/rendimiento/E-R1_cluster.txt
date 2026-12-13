@@ -1,0 +1,19 @@
+# R1 · Los dos equipos del clúster y dónde quedó cada réplica · 2026-12-13T15:37:03-05:00 · sebastian@sebastian-Legion-Y540-15IRH
+
+$ kubectl get nodes -o custom-columns='NODO:.metadata.name,IP:.status.addresses[0].address,SO:.status.nodeInfo.osImage,K3S:.status.nodeInfo.kubeletVersion,CPU:.status.capacity.cpu'
+NODO            IP               SO                   K3S            CPU
+agora-control   192.168.100.69   Ubuntu 26.04.1 LTS   v1.37.3+k3s1   12
+agora-worker    192.168.100.67   Ubuntu 22.04.5 LTS   v1.37.3+k3s1   4
+$ kubectl top nodes
+NAME            CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+agora-control   3196m        26%      9921Mi          64%         
+agora-worker    165m         4%       7029Mi          59%         
+$ kubectl -n agora get pods -l 'app in (agr-proxy-rp,agr-gateway-or,agr-election-lo)' -o custom-columns='POD:.metadata.name,NODO:.spec.nodeName,IP:.status.podIP,LISTO:.status.containerStatuses[0].ready'
+POD                                NODO            IP           LISTO
+agr-election-lo-5d8666cc4d-b7j9s   agora-control   10.42.0.56   true
+agr-election-lo-5d8666cc4d-g66d6   agora-worker    10.42.1.47   true
+agr-election-lo-5d8666cc4d-xxrh8   agora-worker    10.42.1.48   true
+agr-gateway-or-79656f9cc9-25ddv    agora-worker    10.42.1.45   true
+agr-gateway-or-79656f9cc9-tvvgc    agora-control   10.42.0.26   true
+agr-proxy-rp-5cc48964c5-dwc97      agora-worker    10.42.1.38   true
+agr-proxy-rp-5cc48964c5-zf4n7      agora-control   10.42.0.49   true

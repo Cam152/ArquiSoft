@@ -1,18 +1,8 @@
-# Figura 10 · R1 · Una IP por pod del gateway detrás del Service headless (2026-12-13T14:26:16-05:00)
-
-$ kubectl -n agora get pods -l app=agr-gateway-or -o wide
-NAME                              READY   STATUS    RESTARTS   AGE    IP           NODE            NOMINATED NODE   READINESS GATES
-agr-gateway-or-79656f9cc9-25ddv   1/1     Running   0          28s    10.42.1.45   agora-worker    <none>           <none>
-agr-gateway-or-79656f9cc9-tvvgc   1/1     Running   0          111m   10.42.0.26   agora-control   <none>           <none>
-
-$ kubectl -n agora get svc agr-gateway-or-headless
-NAME                      TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)    AGE
-agr-gateway-or-headless   ClusterIP   None         <none>        8080/TCP   137m
+# R1 · Service headless del gateway: una IP por pod y least_conn en el proxy · 2026-12-13T15:37:05-05:00 · sebastian@sebastian-Legion-Y540-15IRH
 
 $ kubectl -n agora get endpointslices -l kubernetes.io/service-name=agr-gateway-or-headless
 NAME                            ADDRESSTYPE   PORTS   ENDPOINTS               AGE
-agr-gateway-or-headless-xt4xc   IPv4          8080    10.42.0.26,10.42.1.45   137m
-
+agr-gateway-or-headless-xt4xc   IPv4          8080    10.42.0.26,10.42.1.45   3h28m
 $ kubectl -n agora exec deploy/agr-proxy-rp -- nslookup agr-gateway-or-headless.agora.svc.cluster.local
 Server:		10.43.0.10
 Address:	10.43.0.10:53
@@ -21,14 +11,13 @@ Name:	agr-gateway-or-headless.agora.svc.cluster.local
 Address: 10.42.1.45
 Name:	agr-gateway-or-headless.agora.svc.cluster.local
 Address: 10.42.0.26
-
-
-
-$ upstream del proxy (nginx.conf dentro del pod)
+$ kubectl -n agora exec deploy/agr-proxy-rp -- grep -A5 'upstream agr_gateway' /etc/nginx/nginx.conf
     upstream agr_gateway {
         zone agr_gateway 64k;
         least_conn;
         server agr-gateway-or-headless.agora.svc.cluster.local:8080 resolve;
         keepalive 64;
     }
+$ kubectl -n agora exec deploy/agr-proxy-rp -- grep '^ *resolver' /etc/nginx/nginx.conf
     resolver 10.43.0.10 valid=5s ipv6=off;
+    resolver_timeout 5s;

@@ -24,7 +24,7 @@ replicar solo el gateway no subía la capacidad (R4 del P3). R1 reparte la carga
 | Parte | Descripción |
 |---|---|
 | **Fuente** | Los votantes, simulados con k6 desde un equipo fuera del clúster. |
-| **Estímulo** | Picos de lectura (prueba R1 del P3: 200 a 1000 usuarios que consultan elecciones y resultados) y de votación (prueba R2: 10 a 200 usuarios que inician sesión y votan), como al cierre de una votación. |
+| **Estímulo** | Picos de lectura (carga de lectura del P3: 50 a 1500 usuarios que consultan elecciones y resultados) y de votación (carga de voto del P3: 10 a 200 usuarios que inician sesión y votan), como al cierre de una votación. |
 | **Artefacto** | `agr-proxy-rp` (upstream `agr_gateway` con `least_conn`), el Service headless `agr-gateway-or-headless` y las réplicas de `agr-gateway-or` y `agr-election-lo`. |
 | **Entorno** | Operación normal en el clúster k3s de dos nodos, con 1, 2 y 3 réplicas fijas del gateway y de `agr-election-lo` (caché apagada, `CACHE_ENABLED=false`). k6 reparte los usuarios entre las IP de los dos nodos. |
 | **Respuesta** | Cada réplica del proxy envía cada petición a la réplica del gateway que tiene menos peticiones en curso. Nginx vuelve a consultar el DNS cada 5 s, así que detecta las réplicas nuevas o retiradas sin reiniciarse. Al agregar réplicas, la capacidad sube sin errores. |
@@ -141,6 +141,8 @@ pruebas (Figura 19).
 
 Comandos: `p4/perf/run-all.sh` (todo) y `.venv/bin/python p4/perf/make_charts.py` (gráficas y `RESUMEN.md`).
 
+<figure class="shot"><img src="../evidencias/rendimiento/E-R1_cluster.png" alt="Evidencia"><figcaption>Figura 30. Los dos equipos del clúster (agora-control, donde corre k6, y agora-worker) y el reparto de las réplicas del proxy, del gateway y de agr-election-lo entre ellos. Los comandos están en la captura; ejecutados en agora-control.</figcaption></figure>
+
 **Hallazgo sobre la línea base.** Con una sola réplica, el resultado depende del nodo donde Kubernetes pone el pod de
 `agr-election-lo`. En las dos primeras corridas quedó en `agora-worker` (4 hilos) y la capacidad fue de 276 req/s; con
 el pod fijo en `agora-control` (12 hilos, `nodeSelector`, dos corridas más) fue de 780 req/s. Por eso R1 se compara
@@ -161,6 +163,16 @@ contra las dos líneas base: la que eligió Kubernetes y la del mejor nodo, que 
 Respuestas correctas por segundo. Error 0 % a 0,1 % en todos los niveles sin marca, salvo 0,4 % con 3 réplicas y 50
 usuarios (conexiones que se abren al empezar la corrida).
 
+<figure class="shot"><img src="../evidencias/rendimiento/E-R1_k6_lectura.png" alt="Evidencia"><figcaption>Figura 31. Resumen de k6 de una corrida de cada configuración con la carga de lectura, tal como lo guardó <code>run.sh</code>: la línea base que eligió Kubernetes (election en agora-worker), la línea base con election en agora-control (1xc), 2 y 3 réplicas. Resaltado: 500 usuarios. La primera orden muestra la configuración guardada: k6 en agora-control repartiendo los usuarios entre las IP de los dos nodos.</figcaption></figure>
+
+**La rodilla** (anillos de la Figura 14) es el último nivel antes de que la capacidad deje de seguir a la carga: el
+siguiente nivel ya tiene 1 % o más de error, sube menos de la mitad de lo que suben los usuarios o triplica el p95.
+Con 1 réplica en `agora-worker` está en **200 usuarios** (246 req/s): de 200 a 500 usuarios la capacidad sube solo 12 % y
+el p95 pasa de 1,1 s a 2,7 s. Con 1 réplica en `agora-control`, con 2 y con 3 réplicas está en **500 usuarios** (705, 754 y
+794 req/s, con p95 de 543, 607 y 456 ms): de 500 a 1000 usuarios la capacidad sube 10 %, 0 % y 22 % y aparecen los
+errores. Replicar mueve la rodilla de 200 a 500 usuarios frente a la línea base que eligió Kubernetes, y con 3 réplicas
+deja el punto de la rodilla con la mayor capacidad y el menor p95.
+
 - **Contra la línea base que eligió Kubernetes**, la capacidad sube de 276 a 754 req/s con 2 réplicas (×2,73) y a
   794 req/s con 3 (×2,88), y el p95 con 500 usuarios baja de 2,7 s a 0,46 s.
 - **Contra la línea base del mejor nodo** (780 req/s), 3 réplicas dan 794 req/s con menos de 1 % de error (×1,02) y
@@ -171,7 +183,7 @@ usuarios (conexiones que se abren al empezar la corrida).
 
 **R1 · Carga de login y voto**
 
-<figure class="chart"><img src="../perf/charts/r1_lb_voto.png" alt="R1 con la carga de voto"><figcaption>Figura 15. R1 con la carga de voto: votos aceptados por segundo y p95 del voto con 1, 2 y 3 réplicas.</figcaption></figure>
+<figure class="chart"><img src="../perf/charts/r1_lb_voto.png" alt="R1 con la carga de voto"><figcaption>Figura 15. R1 con la carga de voto: votos aceptados por segundo y p95 del voto con 1, 2 y 3 réplicas. Comando: p4/perf/run-all.sh base lb.</figcaption></figure>
 
 | Usuarios | 1 réplica · votos/s | p95 del voto | 2 réplicas · votos/s | p95 del voto | 3 réplicas · votos/s | p95 del voto | Error |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -185,11 +197,17 @@ usa en promedio entre 1,8 y 2,5 núcleos (picos de 5 a 8,8) en estas corridas, m
 componente. R1 no replica `agr-auth-lo`, así que es el mismo límite que encontró el P3. Lo que sí mejora es el p95 del
 voto con 200 usuarios: de 973 ms con 1 réplica a 271 ms con 2 y 353 ms con 3, porque el gateway ya no se satura.
 
+La rodilla de la carga de voto (Figura 15) está en **100 usuarios** con 1 y 3 réplicas (69 y 65 votos/s): de 100 a
+200 usuarios los votos por segundo suben 38 % y 47 % mientras los usuarios se duplican. Con 2 réplicas la curva no
+llega a la rodilla dentro de los 200 usuarios probados (117 votos/s con 200).
+
+<figure class="shot"><img src="../evidencias/rendimiento/E-R1_k6_voto.png" alt="Evidencia"><figcaption>Figura 32. Resumen de k6 con la carga de login y voto (una corrida por configuración, guardada por <code>run.sh</code>). Resaltado: 100 usuarios, la rodilla con 1 y 3 réplicas.</figcaption></figure>
+
 **R1 · ¿Escala y dónde queda el límite?**
 
-<figure class="chart"><img src="../perf/charts/r1_lb_escalabilidad.png" alt="Escalabilidad"><figcaption>Figura 16. Capacidad máxima (respuestas correctas por segundo en un nivel con menos de 1 % de error) relativa a la de 1 réplica, frente al escalado ideal y a la medida (c) de R1. La línea punteada la compara con la línea base del mejor nodo.</figcaption></figure>
+<figure class="chart"><img src="../perf/charts/r1_lb_escalabilidad.png" alt="Escalabilidad"><figcaption>Figura 16. Capacidad máxima (respuestas correctas por segundo en un nivel con menos de 1 % de error) relativa a la de 1 réplica, frente al escalado ideal y a la medida (c) de R1. La línea punteada la compara con la línea base del mejor nodo. Comando: .venv/bin/python p4/perf/make_charts.py.</figcaption></figure>
 
-<figure class="chart"><img src="../perf/charts/r1_lb_cpu.png" alt="CPU por componente"><figcaption>Figura 17. CPU promedio por componente con la carga de lectura y 1, 2 y 3 réplicas (kubectl top pods cada 5 s).</figcaption></figure>
+<figure class="chart"><img src="../perf/charts/r1_lb_cpu.png" alt="CPU por componente"><figcaption>Figura 17. CPU promedio por componente con la carga de lectura y 1, 2 y 3 réplicas (kubectl top pods cada 5 s, guardado por p4/perf/run.sh).</figcaption></figure>
 
 <figure class="chart"><img src="../perf/charts/nodos_cpu_ram.png" alt="CPU y RAM de los dos nodos"><figcaption>Figura 19. CPU (% de cada nodo) y RAM de agora-control y agora-worker durante todas las pruebas, con cada corrida marcada (p4/perf/nodos.sh).</figcaption></figure>
 
@@ -205,13 +223,11 @@ La capacidad deja de subir después de 2 réplicas por tres razones que muestran
 
 **R1 · Reparto entre réplicas** (evidencias en `p4/evidencias/rendimiento/`)
 
-- **Figura 10.** Una IP por pod del gateway detrás del Service headless: EndpointSlice con las dos IP, `nslookup` desde
-  el proxy que devuelve las dos y el upstream `least_conn` con `resolve` y `resolver ... valid=5s`. Archivo:
-  `E-R1_endpoints.txt`.
-- **Figura 11.** Reparto por réplica en las tres corridas de lectura con 3 réplicas (log del proxy, columna `up=`).
-  Archivo: `E-R1_reparto_3_replicas.txt`.
-- **Figura 13.** Réplica agregada durante la carga (de 2 a 3 réplicas con 20 clientes en paralelo). Archivo:
-  `E-R1_replica_nueva.txt`.
+<figure class="shot"><img src="../evidencias/rendimiento/E-R1_endpoints.png" alt="Evidencia"><figcaption>Figura 10. R1 · El Service headless del gateway devuelve una IP por pod (EndpointSlice y <code>nslookup</code> desde el proxy) y el upstream del proxy usa <code>least_conn</code> con <code>resolve</code> y <code>resolver ... valid=5s</code>. Ejecutado en el clúster en funcionamiento; los comandos están en la captura.</figcaption></figure>
+
+<figure class="shot"><img src="../evidencias/rendimiento/E-R1_reparto.png" alt="Evidencia"><figcaption>Figura 11. R1 · Reparto de las peticiones entre las 3 réplicas del gateway en las tres corridas de lectura, del log del proxy (<code>reparto.txt</code>, que <code>p4/rd1/reparto-por-replica.sh</code> guardó al final de cada corrida). Resaltado: el resultado contra la medida (a).</figcaption></figure>
+
+<figure class="shot"><img src="../evidencias/rendimiento/E-R1_replica_nueva.png" alt="Evidencia"><figcaption>Figura 13. R1 · Medida (d): réplica agregada durante la carga (de 2 a 3 réplicas con 20 clientes en paralelo); recibe su primera petición 5 s después de quedar lista. Comandos en la captura.</figcaption></figure>
 
 | Réplica del gateway | Corrida 1 | Corrida 2 | Corrida 3 |
 |---|---:|---:|---:|
@@ -219,7 +235,7 @@ La capacidad deja de subir después de 2 réplicas por tres razones que muestran
 | Réplica B, en agora-worker | 27,0 % | 27,8 % | 11,2 % |
 | Réplica C, en agora-control | 37,6 % | 36,7 % | 45,3 % |
 
-Nombres de los pods en `E-R1_reparto_3_replicas.txt` (en la corrida 3 las réplicas B y C eran pods nuevos).
+Nombres de los pods en la Figura 11 (en la corrida 3 las réplicas B y C eran pods nuevos).
 
 `least_conn` le manda menos peticiones a la réplica del nodo lento porque tiene más peticiones en curso. En la tercera
 corrida esa réplica se saturó (respondía 5xx) y el proxy le dejó de enviar trabajo: el reparto se aleja del ideal, pero
@@ -244,8 +260,13 @@ es el comportamiento esperado de la política.
 | 1000 | 951 | 2235 ms | 2,4 % | 1331 | 1361 ms | 3,4 % |
 
 Promedio de tres corridas por configuración. Con la caché encendida, 343 979 lecturas se respondieron desde Redis y
-1009 fueron a PostgreSQL: tasa de HIT de 99,7 %. Con la caché apagada los contadores no se movieron.
+1009 fueron a PostgreSQL: tasa de HIT de 99,7 %. Con la caché apagada los contadores no se movieron (Figura 20).
 
+<figure class="shot"><img src="../evidencias/rendimiento/E-R2_cache.png" alt="Evidencia"><figcaption>Figura 20. R2 · Cache-Aside: <code>CACHE_ENABLED=true</code>, tres lecturas seguidas desde el gateway a <code>agr-election-lo</code> (MISS y luego HIT), los contadores de <code>agr-cache-db</code> antes y después de cada corrida y el resumen de k6 con la caché apagada y encendida. Resaltado: 500 usuarios.</figcaption></figure>
+
+- **La caché mueve la rodilla de 200 a 500 usuarios** (anillos de la Figura 18): con la caché apagada, de 200 a 500
+  usuarios la capacidad sube 70 % mientras los usuarios suben 150 %; con la caché encendida sube 134 % y la rodilla queda
+  en 844 req/s con un p95 de 367 ms.
 - Con 500 usuarios, la caché sube la capacidad de 576 a 844 req/s (×1,47) y baja el p95 de 1,33 s a 0,37 s (72 %
   menos), sin errores.
 - La CPU promedio de `agr-elections-db` baja de 655 m a 23 m (96 % menos): la base casi deja de trabajar en las lecturas.

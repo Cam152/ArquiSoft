@@ -24,6 +24,7 @@ import math
 import re
 import statistics
 import sys
+import textwrap
 from collections import defaultdict
 from pathlib import Path
 
@@ -186,7 +187,43 @@ def line(ax, x, y, color, label, style_="-", marker="o"):
 
 def header(fig, title, note):
     fig.text(0.045, 0.975, title, fontsize=13, fontweight="bold", color=INK, va="top")
-    fig.text(0.045, 0.015, note, fontsize=8.5, color=MUTED, va="bottom")
+    width = int(fig.get_figwidth() * 15)   # caracteres que caben a 8,5 pt: el pie no se corta a la derecha
+    fig.text(0.045, 0.015, textwrap.fill(note, width), fontsize=8.5, color=MUTED, va="bottom")
+
+
+# ---------------------------------------------------------------- rodilla
+def knee(x, y, err, p95):
+    """Índice de la rodilla: el último nivel antes de que el sistema deje de seguir a la carga.
+
+    El paso del nivel i al i+1 ya está saturado si (a) el error llega a 1 % o más, (b) las respuestas correctas por
+    segundo suben menos de la mitad de lo que suben los usuarios, o (c) el p95 se multiplica por más de 3. La rodilla es
+    el nivel i del primer paso saturado. None si ningún paso del rango probado se satura."""
+    for i in range(len(x) - 1):
+        grow_load = x[i + 1] / x[i] - 1
+        grow_rate = y[i + 1] / y[i] - 1 if y[i] else 0
+        if err[i + 1] >= 0.01 or grow_rate < 0.5 * grow_load or p95[i + 1] > 3 * p95[i]:
+            return i
+    return None
+
+
+# Posición de cada etiqueta (puntos) para que no tapen la leyenda ni las otras curvas.
+KNEE_OFFSETS = {("rps", 1): (-95, 28), ("rps", 2): (32, -66), ("rps", 3): (-60, 40), ("rps", "fijo"): (34, -128),
+                ("votos", 1): (18, 30), ("votos", 2): (18, 30), ("votos", 3): (-100, 26),
+                ("cache", "off"): (-95, 28), ("cache", "on"): (14, -46)}
+
+
+def mark_knee(ax, x, y, i, color, k, text, unit):
+    """Anillo sobre el punto de la rodilla y su valor."""
+    ax.scatter([x[i]], [y[i]], s=190, facecolors="none", edgecolors=color, linewidths=2.2, zorder=4)
+    if text:
+        ax.annotate(f"rodilla · {x[i]:g} usuarios\n{text}", (x[i], y[i]), textcoords="offset points",
+                    xytext=KNEE_OFFSETS.get(k, (14, -46)), fontsize=8.3, color=color, fontweight="bold",
+                    arrowprops=dict(arrowstyle="-", color=color, lw=1), zorder=5,
+                    bbox=dict(boxstyle="round,pad=0.25", fc=SURFACE, ec=color, lw=0.8))
+    KNEES.append((ax.get_title() or "", x[i], y[i], unit))
+
+
+KNEES = []
 
 
 def save(fig, name):
@@ -214,6 +251,7 @@ def rd1_chart(groups, test, name, title, ep_name, rate_key, rate_label, fijo=Non
     fig, (a, b) = plt.subplots(1, 2, figsize=(14, 5.2))
     fig.subplots_adjust(left=0.06, right=0.97, top=0.80, bottom=0.17, wspace=0.25)
     vus = sorted({lv["vus"] for lvls in groups.values() for lv in lvls})
+    knees_found = []
     for n, lvls in groups.items():
         x = [lv["vus"] for lv in lvls]
         if rate_key == "rps":
@@ -223,20 +261,36 @@ def rd1_chart(groups, test, name, title, ep_name, rate_key, rate_label, fijo=Non
         line(a, x, y, REPLICA_COLORS.get(n, INK), f"{n} réplica{'s' if n > 1 else ''}")
         p95 = [lv["endpoints"].get(ep_name, {}).get("p95_ms", lv["p95_ms"]) if ep_name else lv["p95_ms"] for lv in lvls]
         line(b, x, p95, REPLICA_COLORS.get(n, INK), f"{n} réplica{'s' if n > 1 else ''}")
+        k = knee(x, y, [lv["error_rate"] for lv in lvls], p95)
+        unit = "req/s" if rate_key == "rps" else "votos/s"
+        if k is not None:
+            mark_knee(a, x, y, k, REPLICA_COLORS.get(n, INK), ("rps" if rate_key == "rps" else "votos", n), f"{y[k]:.0f} {unit}" if y[k] >= 20 else f"{y[k]:.1f} {unit}", unit)
+            mark_knee(b, x, p95, k, REPLICA_COLORS.get(n, INK), 0, "", "ms")
+        knees_found.append((n, k))
         b.annotate(fmt_ms(p95[-1]), (x[-1], p95[-1]), textcoords="offset points", xytext=(6, 0),
                    fontsize=8.5, color=INK2, va="center")
     for n, lvls in (fijo or {}).items():
         x = [lv["vus"] for lv in lvls]
         lab = f"{n} réplica, election en agora-control"
-        line(a, x, [lv["rps"] * (1 - lv["error_rate"]) for lv in lvls], INK2, lab, style_="--")
-        line(b, x, [lv["p95_ms"] for lv in lvls], INK2, lab, style_="--")
+        y = [lv["rps"] * (1 - lv["error_rate"]) for lv in lvls]
+        p95 = [lv["p95_ms"] for lv in lvls]
+        line(a, x, y, INK2, lab, style_="--")
+        line(b, x, p95, INK2, lab, style_="--")
+        k = knee(x, y, [lv["error_rate"] for lv in lvls], p95)
+        if k is not None:
+            mark_knee(a, x, y, k, INK2, ("rps", "fijo"), f"{y[k]:.0f} req/s", "req/s")
+            mark_knee(b, x, p95, k, INK2, 0, "", "ms")
     style(a, f"{test} · {rate_label}", rate_label)
     style(b, f"{test} · latencia p95{' de ' + ep_name if ep_name else ''}", "p95 (ms)")
     for ax in (a, b):
         vus_axis(ax, vus)
         ax.set_ylim(bottom=0)
     a.legend(frameon=False, loc="upper left")
-    header(fig, title, "Réplicas de agr-gateway-or y de agr-election-lo (las dos con el mismo número), proxy con least_conn. "
+    sin = [n for n, k in knees_found if k is None]
+    nota_sin = (f" Sin rodilla en el rango probado con {', '.join(str(n) for n in sin)} réplica(s)." if sin else "")
+    header(fig, title, "Anillo: rodilla (último nivel antes de que la tasa deje de seguir a la carga: error ≥ 1 %, la tasa "
+                       "sube menos de la mitad que los usuarios o el p95 se triplica)." + nota_sin + " "
+                       "Réplicas de agr-gateway-or y de agr-election-lo (las dos con el mismo número), proxy con least_conn. "
                        "Promedio de las repeticiones." + (" 1 réplica: election en agora-worker (donde la puso Kubernetes); "
                        "punteada: fija en agora-control." if fijo else " Fuente: p4/perf/results/"))
     save(fig, name)
@@ -326,9 +380,14 @@ def cache_chart(groups, cpu):
     vus = sorted({lv["vus"] for lvls in groups.values() for lv in lvls})
     for st, lvls in groups.items():
         x = [lv["vus"] for lv in lvls]
-        line(a, x, [lv["rps"] * (1 - lv["error_rate"]) for lv in lvls], colors[st], names[st])
+        y = [lv["rps"] * (1 - lv["error_rate"]) for lv in lvls]
+        line(a, x, y, colors[st], names[st])
         p95 = [lv["p95_ms"] for lv in lvls]
         line(b, x, p95, colors[st], names[st])
+        k = knee(x, y, [lv["error_rate"] for lv in lvls], p95)
+        if k is not None:
+            mark_knee(a, x, y, k, colors[st] if st == "on" else INK2, ("cache", st), f"{y[k]:.0f} req/s", "req/s")
+            mark_knee(b, x, p95, k, colors[st] if st == "on" else INK2, 0, "", "ms")
         b.annotate(fmt_ms(p95[-1]), (x[-1], p95[-1]), textcoords="offset points", xytext=(6, 0), fontsize=8.5, color=INK2, va="center")
     style(a, "Respuestas correctas por segundo", "respuestas OK / s")
     style(b, "Latencia p95", "p95 (ms)")
@@ -342,7 +401,8 @@ def cache_chart(groups, cpu):
         c.annotate(f"{cpu[st]:.0f} m", (i, cpu[st]), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=9, color=INK2)
     style(c, "CPU promedio de agr-elections-db", "milicores")
     header(fig, "Rendimiento 2 · Cache-Aside en agr-election-lo (3 réplicas del gateway y de election)",
-           "Carga de lectura (R1 del P3). CACHE_ENABLED cambiado con kubectl set env, sin reconstruir la imagen. Fuente: p4/perf/results/")
+           "Anillo: rodilla (mismo criterio que en R1). Carga de lectura (R1 del P3). CACHE_ENABLED cambiado con kubectl set env, "
+           "sin reconstruir la imagen. Fuente: p4/perf/results/")
     save(fig, "r2_cache.png")
 
 
@@ -420,6 +480,9 @@ def main():
     rd1_cpu(raw1)
     cpu_db = {st: statistics.mean(cpu_by_component(d).get("agr-elections-db", (0, 0))[0] for _, d in items) for st, items in rawc.items()}
     cache_chart(gc, cpu_db)
+    for title, x, y, unit in KNEES:
+        if unit != "ms":
+            print(f"rodilla: {title:45} {x:g} usuarios · {y:.1f} {unit}")
 
     for test, groups, raw in (("carga de lectura", g1, raw1), ("carga de login y voto", g2, raw2)):
         if not groups:

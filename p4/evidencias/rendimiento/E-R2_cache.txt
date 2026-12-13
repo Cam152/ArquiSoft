@@ -1,0 +1,30 @@
+# R2 · Cache-Aside: HIT y MISS en vivo, contadores y efecto en la carga de lectura · 2026-12-13T15:38:02-05:00 · sebastian@sebastian-Legion-Y540-15IRH
+
+$ kubectl -n agora get deploy agr-election-lo -o jsonpath='CACHE_ENABLED={.spec.template.spec.containers[0].env[?(@.name=="CACHE_ENABLED")].value}{"\n"}'
+CACHE_ENABLED=true
+$ sleep 6; for i in 1 2 3; do kubectl -n agora exec deploy/agr-gateway-or -- wget -S -q -O /dev/null http://agr-election-lo:8000/elections 2>&1 | grep -i x-cache; done
+  x-cache: MISS
+  x-cache: HIT
+  x-cache: HIT
+$ for r in off-run1 on-run1 on-run2 on-run3; do echo "== cache_lectura-$r"; tail -2 p4/perf/results/*_cache_lectura-$r/cache.txt; done
+== cache_lectura-off-run1
+antes:   hits=191 misses=17
+despues: hits=191 misses=17
+== cache_lectura-on-run1
+antes:   hits=191 misses=17
+despues: hits=114348 misses=460
+== cache_lectura-on-run2
+antes:   hits=114348 misses=460
+despues: hits=225195 misses=769
+== cache_lectura-on-run3
+antes:   hits=225195 misses=769
+despues: hits=344170 misses=1026
+$ grep -hE '^(#|VUs| 500 |1000 )' p4/perf/results/*_cache_lectura-off-run1/summary.txt p4/perf/results/*_cache_lectura-on-run1/summary.txt
+# cache_lectura-off-run1 · https://192.168.100.69/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+ 500     16840     561.3     219.4    1322.3    1699.3      0.00    16840/16840
+1000     24414     813.8     372.9    2848.1    4143.5      0.71    24240/24414
+# cache_lectura-on-run1 · https://192.168.100.69/api
+VUs      reqs     req/s    p50 ms    p95 ms    p99 ms   error %   checks
+ 500     25256     841.9      26.5     381.7     999.9      0.01    25254/25256
+1000     41570    1385.7      23.7    1325.4    3331.0      3.48    40125/41570
