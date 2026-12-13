@@ -121,6 +121,17 @@ Y añada el CPU y la RAM de los dos equipos (`lscpu | head -20` y `free -h` en c
   (`REPEAT=1 p4/perf/run-all.sh lb`). Si sigue, se reporta tal cual en el documento, con la nota de que la red es Wi-Fi.
 - Si un nodo pasa a `NotReady` durante una prueba, esa corrida no vale: espere a que vuelva y repítala.
 
+## Ubuntu 24.04 o más nuevo: las bases no arrancan
+
+Síntoma: las bases quedan en `CrashLoopBackOff` sin ningún log, `gosu` al 99 % de CPU dentro del pod, pods que se
+quedan en `Terminating`, y `journalctl -k | grep apparmor=\"DENIED\"` muestra `operation="signal"` con
+`profile="cri-containerd.apparmor.d"`. Causa: AppArmor de Ubuntu no da perfil al `runc` que trae k3s. Arreglo (una vez,
+en el equipo afectado; `k3s-casa.sh` ya lo aplica al instalar):
+
+```bash
+sudo bash p4/perf/k3s-apparmor-fix.sh
+```
+
 ## Desinstalar al terminar
 
 ```bash

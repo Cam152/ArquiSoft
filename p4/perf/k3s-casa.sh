@@ -32,6 +32,9 @@ if command -v ufw >/dev/null && ufw status | grep -q 'Status: active'; then
   ufw allow from 10.43.0.0/16 >/dev/null
 fi
 
+# Ubuntu 24.04+: sin esto las bases se quedan colgadas en el equipo (ver k3s-apparmor-fix.sh)
+NO_RESTART=1 bash "$(dirname "$0")/k3s-apparmor-fix.sh"
+
 if [[ $ROLE == server ]]; then
   curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server \
     --node-name agora-control \
