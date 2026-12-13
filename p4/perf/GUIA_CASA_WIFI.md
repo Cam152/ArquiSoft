@@ -17,6 +17,18 @@ router.
 `git push origin p4-maicol:p4/maicol` publica en GHCR las imágenes con la etiqueta `p4-maicol`. Espere el check verde
 en *Actions*. Si vuelve a cambiar código de un servicio, repita el push.
 
+## Atajo: `k3s-casa.sh` (hace los pasos 1 a 3)
+
+Detecta la interfaz Wi-Fi y la IP, apaga el ahorro de energía (también tras reiniciar), abre los puertos en ufw e
+instala k3s con el nombre de nodo correcto:
+
+```bash
+sudo bash p4/perf/k3s-casa.sh server                         # equipo A: imprime el token
+sudo bash p4/perf/k3s-casa.sh agent 192.168.100.69 <token>   # equipo B
+```
+
+Antes, en B: `ping -c 5 192.168.100.69` y `df -h /` (menos del 70 %). Luego siga en el paso 4.
+
 ## 1. Preparar los dos equipos (A y B)
 
 ```bash
