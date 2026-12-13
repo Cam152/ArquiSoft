@@ -81,7 +81,7 @@ Condiciones que salen del Laboratorio 8:
 | # | Patrón | Qué se construye | Cómo se prueba |
 |---|---|---|---|
 | RD1 | **Load Balancer** | El proxy reparte entre las réplicas del gateway con un Service *headless* (reparto por petición, con `keepalive`); `kube-proxy` reparte para los demás servicios. Se replica también `agr-election-lo`, el cuello de botella que encontró el R4 del Prototipo 3 | k6 con 1, 2 y 3 réplicas del gateway y de `agr-election-lo`: peticiones por segundo, p95 y tasa de error |
-| RD2 | **Autoscaling** | `HorizontalPodAutoscaler` sobre el gateway y `agr-election-lo` (metrics-server viene con k3s), con `requests` de CPU en cada Deployment | k6 con carga creciente: las réplicas suben solas bajo carga y bajan al terminar |
+| RD2 | **Cache-Aside** | Redis `agr-cache-db` delante de `agr-elections-db` en `agr-election-lo` (`app/cache.py`): TTL de 5 s, invalidación al cambiar una elección y `CACHE_ENABLED` para encenderla o apagarla sin reconstruir la imagen | k6 con la carga de lectura y 3 réplicas, con la caché apagada y encendida: p95, peticiones por segundo, tasa de HIT y CPU de `agr-elections-db` |
 
 **Confiabilidad**
 
@@ -122,7 +122,7 @@ evidencias y su parte del documento:
 | Esteban | CF3 · Cluster e infraestructura | Clúster k3s de dos nodos con la red entre pods funcionando; carpeta `k8s/` base (namespace, ConfigMaps, Secrets, StatefulSets de bases y broker) y guía de despliegue. Evidencias en `p4/cf3/`: caída de un nodo con carga | CF3, estructura de despliegue, equipo y sistema, consolidación y exportación a PDF |
 | Miguel | CF1 · Replication y CF2 · Service Discovery | Imágenes de todos los componentes propios en GHCR desde CI; réplicas, `podAntiAffinity` y probes en los Deployments. Evidencias en `p4/cf1/` y `p4/cf2/` | CF1, CF2 y estructura C&C |
 | Cristian | Seguridad en el borde y RD1 · Load Balancer | Proxy en k3s: Service `LoadBalancer`, Service *headless* del gateway, Secret TLS, `resolver` del clúster y `externalTrafficPolicy`. Verificación de S1, S2 y S4 en `p4/seguridad/` | S1, S2 y S4 en Kubernetes, RD1 (patrón) |
-| Maicol | Pruebas de rendimiento y RD2 · Autoscaling | k6 contra el clúster para RD1; `HorizontalPodAutoscaler` y `requests` de CPU para RD2. Resultados y gráficas en `p4/rd1/` y `p4/rd2/` | RD1 (pruebas y análisis), RD2 y estructura por capas |
+| Maicol | Pruebas de rendimiento y RD2 · Cache-Aside | k6 contra el clúster para RD1 y RD2; Cache-Aside en `agr-election-lo` con `agr-cache-db`. Resultados y gráficas en `p4/perf/` y evidencias en `p4/evidencias/rendimiento/` | RD1 (pruebas y análisis), RD2 y estructura por capas |
 | Camilo | S3 en Kubernetes e IO1 · Interoperabilidad | NetworkPolicies a partir de `p3/s3/flujos-permitidos.md` y la matriz de alcanzabilidad entre pods en `p4/seguridad/s3/`; escenario de interoperabilidad en `p4/io1/`. S5 verificado en el clúster | S3 y S5 en Kubernetes, IO1 y estructura de descomposición |
 
 ### Avance
@@ -143,10 +143,10 @@ evidencias y su parte del documento:
 ### Forma de trabajo
 
 - **Ramas.** Cada integrante trabaja en `p4/<nombre>` y todo entra a `main` por Pull Request.
-- **Estructura.** Los manifiestos van en `k8s/` (`base/`, `data/`, `apps/`, `policies/` y `autoscaling/`) y las
+- **Estructura.** Los manifiestos van en `k8s/` (`base/`, `data/`, `apps/` y `policies/`) y las
   evidencias en `p4/<escenario>/`.
 - **Orden de integración.** Primero el clúster y `k8s/base` + `k8s/data` (Esteban), luego los Deployments de cada
-  componente (todos) y después lo que depende de ellos: NetworkPolicies, autoscaling y pruebas. CF4 no depende del
+  componente (todos) y después lo que depende de ellos: NetworkPolicies, caché y pruebas. CF4 no depende del
   clúster y puede integrarse en cualquier momento.
 - **Un PR está listo cuando** el sistema se despliega en el clúster, se puede iniciar sesión, votar y ver los
   resultados en vivo por `https://`, y las evidencias y la sección del documento están en su lugar.
