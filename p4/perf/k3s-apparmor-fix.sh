@@ -15,6 +15,12 @@ set -euo pipefail
 if [[ ! -d /etc/apparmor.d ]] || ! command -v apparmor_parser >/dev/null; then
   echo "Este equipo no usa AppArmor: no hace falta"; exit 0
 fi
+# Solo hace falta si el kernel restringe a los "unconfined" (Ubuntu 24.04+). En 22.04 no existe ese sysctl y su
+# apparmor_parser 3.0 no entiende el perfil de abajo (abi/5.0, userns, @{exec_path}): fallaría y, con set -e,
+# k3s-casa.sh se detendría antes de instalar k3s.
+if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_unconfined 2>/dev/null || echo 0) != 1 ]]; then
+  echo "AppArmor no restringe a los procesos sin perfil en este equipo: no hace falta"; exit 0
+fi
 
 # Se llama "runc" a propósito: el perfil de los contenedores (cri-containerd.apparmor.d) solo acepta las señales
 # de parada (term, kill) de un perfil con ese nombre. Cubre también /usr/bin/runc (Docker sigue igual) y el archivo
