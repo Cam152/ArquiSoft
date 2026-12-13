@@ -1,0 +1,19 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:27:20 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+P1  kubectl -n agora get deploy agr-audit-lo -> replicas y strategy: 1 Recreate
+
+P2  Pods que reciben AUDIT_CHAIN_KEY del Secret agora-credentials: agr-audit-lo 
+
+P3  Proceso 1 de agr-audit-db-0: mongod --quiet --bind_ip_all --auth 
+    Lectura sin usuario ni clave: MongoServerError: Command aggregate requires authentication
+
+Deployment agr-audit-lo:
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS     IMAGES                                            SELECTOR
+agr-audit-lo   1/1     1            1           46m   agr-audit-lo   ghcr.io/cam152/arquisoft/agr-audit-lo:p4-miguel   app=agr-audit-lo
+
+NetworkPolicies que tocan agr-audit-lo y agr-audit-db:
+NAME           POD-SELECTOR       AGE
+agr-audit-lo   app=agr-audit-lo   4m20s
+agr-audit-db   app=agr-audit-db   4m20s

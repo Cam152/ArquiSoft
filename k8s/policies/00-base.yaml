@@ -1,4 +1,5 @@
-# S3 · Network Segmentation en k3s. PROPUESTA de Cristian para revisión de Camilo (responsable de S3 según el README).
+# S3 · Network Segmentation en k3s. Responsable: Camilo. Propuesta inicial de Cristian, revisada y verificada con la
+# matriz de alcanzabilidad entre pods (p4/seguridad/s3/).
 #
 # Las 11 redes de Docker del P3 no existen en Kubernetes: aquí todo pod puede hablar con todo pod. La segmentación se
 # rehace con NetworkPolicies a partir de la matriz del P3 (p3/s3/flujos-permitidos.md): se niega todo y se abre solo
@@ -6,12 +7,15 @@
 # instalado con --disable-network-policy.
 #
 # Etiquetas y puertos: los de k8s/apps/ y k8s/data/ (selector app=<componente>, puerto del contenedor).
-# Aplicar aparte, cuando el sistema ya funcione sin políticas, y probar de inmediato:
+# Se aplican con el resto del sistema (k8s/kustomization.yaml incluye policies/) o aparte:
 #   kubectl apply -k k8s/policies/
 #   kubectl -n agora get pods            (todos deben seguir READY: las probes del kubelet salen del propio nodo y
 #                                         kube-router las deja pasar)
-# Deshacer: kubectl delete -k k8s/policies/
-# Cuando la matriz de alcanzabilidad pase (p4/seguridad/s3/), se agrega "- policies" a k8s/kustomization.yaml.
+# Deshacer (solo para medir el "antes"): kubectl delete -k k8s/policies/
+# Verificación: bash p4/seguridad/s3/verificar-segmentacion-k8s.sh
+#
+# Todo pod nuevo del namespace queda cubierto por default-deny: sin una política propia no entra ni sale nada
+# (por ejemplo, un pod de k6 dentro del clúster para RD1/RD2 necesita la suya, o se corre k6 desde fuera).
 #
 # Este archivo: 1) negar todo, entrada y salida, en el namespace agora; 2) permitir a todos los pods consultar el DNS
 # del clúster (CoreDNS en kube-system), que el P3 tenía gratis con el DNS de Docker.

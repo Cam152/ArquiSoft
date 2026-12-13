@@ -13,7 +13,7 @@ RUN apk add --no-cache nginx nginx-mod-http-headers-more gettext-envsubst \
 ENV LOGIN_RATE=5r/m \
     LOGIN_BURST=5 \
     GATEWAY_UPSTREAM=agr-gateway-or:8080 \
-    WEB_UPSTREAM=agr-web-fr:3000
+    WEB_UPSTREAM=agr-web-fr:3000     INTEROP_UPSTREAM=agr-interop-io:8006
 
 COPY nginx.conf /etc/nginx/nginx.conf.template
 
@@ -27,6 +27,6 @@ EXPOSE 80 443
 STOPSIGNAL SIGQUIT
 
 # Al arrancar: comprueba que existan los certificados de S1, toma el DNS de /etc/resolv.conf si RESOLVER no llegó
-# (127.0.0.11 en Docker, el DNS del clúster en k3s), reemplaza solo las cinco variables propias, valida la configuración
+# (127.0.0.11 en Docker, el DNS del clúster en k3s), reemplaza solo las seis variables propias, valida la configuración
 # y deja Nginx en primer plano (así Docker y Kubernetes ven sus logs y su estado).
-CMD ["/bin/sh", "-c", "[ -f /etc/nginx/certs/localhost.crt ] && [ -f /etc/nginx/certs/localhost.key ] || { echo 'Faltan los certificados de S1 (Compose: bash p3/s1/gen-certs.sh; k3s: Secret agr-proxy-tls)' >&2; exit 1; }; export RESOLVER=\"${RESOLVER:-$(awk '/^nameserver/ {print $2; exit}' /etc/resolv.conf)}\"; envsubst '${LOGIN_RATE} ${LOGIN_BURST} ${RESOLVER} ${GATEWAY_UPSTREAM} ${WEB_UPSTREAM}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && nginx -t -q && exec nginx -g 'daemon off;'"]
+CMD ["/bin/sh", "-c", "[ -f /etc/nginx/certs/localhost.crt ] && [ -f /etc/nginx/certs/localhost.key ] || { echo 'Faltan los certificados de S1 (Compose: bash p3/s1/gen-certs.sh; k3s: Secret agr-proxy-tls)' >&2; exit 1; }; export RESOLVER=\"${RESOLVER:-$(awk '/^nameserver/ {print $2; exit}' /etc/resolv.conf)}\"; envsubst '${LOGIN_RATE} ${LOGIN_BURST} ${RESOLVER} ${GATEWAY_UPSTREAM} ${WEB_UPSTREAM} ${INTEROP_UPSTREAM}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && nginx -t -q && exec nginx -g 'daemon off;'"]

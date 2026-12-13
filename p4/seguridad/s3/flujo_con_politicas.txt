@@ -1,0 +1,13 @@
+AGORA en k3s con NetworkPolicies · flujo completo por https://localhost:9443 (nodo 127.0.0.1)
+2026-12-11 23:26:52 -0500 · NetworkPolicies en agora: 21
+
+  OK     E1     Página de inicio (proxy -> web)                     HTTP 200
+  OK     E2     Elecciones (proxy -> gateway -> election -> base)    HTTP 200, 3 elecciones
+  OK     E3     Inicio de sesión (gateway -> auth -> base)          HTTP 200, documento 1004
+  OK     E4     Voto: saga voter + vote, evento al broker            HTTP 201
+  OK     E5     Resultados (results consume del broker, Redis)       total_votes 1 -> 2
+  OK     E6     Resultados en vivo (SSE)                             text/event-stream; charset=utf-8
+  OK     E7     IO1: resultados para un sistema externo              HTTP 200, total_votes 2
+  OK     E8     Auditoría: CLI -> gateway -> audit (cadena válida) "valid":true,"total_events":18
+
+Fallas: 0

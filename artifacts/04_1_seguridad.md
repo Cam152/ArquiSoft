@@ -1,5 +1,5 @@
 <!-- INICIO sección Cristian: 4.1 Seguridad -->
-<!-- Borrador. Autor: Cristian (S1, S2 y S4; S3 y S5 en borrador para Camilo). Revisor: David.
+<!-- Borrador. Autores: Cristian (S1, S2 y S4) y Camilo (S3 y S5, medidos en k3d). Revisor: David.
      Títulos según el índice del PLAN_P4 (§4.2): 4.1.1 escenarios · 4.1.2 tácticas · 4.1.3 patrones · 4.1.4
      reverificación en k8s. Las seis partes de la plantilla (§4.3) quedan repartidas así: título y tabla de Bass en
      4.1.1, tácticas en 4.1.2, patrón en 4.1.3, evidencia y resultado medido en 4.1.4.
@@ -56,8 +56,6 @@ Cada escenario se describe con las seis partes de Bass. Las medidas son números
 
 **S3 · Network Segmentation: sin redes de Docker, las NetworkPolicies vuelven a cerrar los caminos no autorizados**
 
-<!-- S3: borrador para Camilo. Las políticas propuestas están en k8s/policies/. -->
-
 | Parte | Descripción |
 |---|---|
 | **Fuente** | Un atacante que ya controla un pod interno, por ejemplo `agr-vote-lo`, por una vulnerabilidad o una dependencia comprometida. |
@@ -65,7 +63,7 @@ Cada escenario se describe con las seis partes de Bass. Las medidas son números
 | **Artefacto** | La red de pods del clúster y las NetworkPolicies del namespace `agora`. |
 | **Entorno** | Operación normal en k3s, con una elección abierta. |
 | **Respuesta** | El nombre resuelve, pero la conexión no se establece. El compromiso queda contenido en el pod atacado y las funciones del sistema siguen operando. |
-| **Medida de la respuesta** | 0 caminos no autorizados en la matriz de alcanzabilidad entre pods (sin políticas, k3s deja abiertos todos). Los 18 flujos internos permitidos siguen abiertos (F3, F5–F19, F21 y F22; F4 cuando corre la CLI). 0 pods con salida a internet (P3: 2 de 16). 0 caminos entre los servicios de lógica, que en el P3 compartían `agr-back-net`. |
+| **Medida de la respuesta** | 0 caminos no autorizados en la matriz de alcanzabilidad entre pods (sin políticas, k3s deja abiertos 283). Los 21 flujos internos permitidos siguen abiertos (F3–F19 y F21–F24; F4 desde el pod de la CLI y F23–F24 de IO1). 0 de 19 pods de AGORA con salida a internet (P3: 2 de 16). 0 caminos entre los servicios de lógica, que en el P3 compartían `agr-back-net`. Un pod nuevo sin etiquetas no alcanza ningún componente. Con las políticas, el flujo completo por HTTPS (login, voto, resultados en vivo, IO1 y auditoría) pasa 8 de 8. |
 
 **S4 · Rate Limiting y Account Lockout: el límite por IP sigue viendo la IP real del atacante**
 
@@ -80,8 +78,6 @@ Cada escenario se describe con las seis partes de Bass. Las medidas son números
 
 **S5 · Tamper-evident Log: la cadena de auditoría conserva un solo escritor y su llave sale de un Secret**
 
-<!-- S5: borrador para Camilo. -->
-
 | Parte | Descripción |
 |---|---|
 | **Fuente** | Un intruso, o alguien de adentro, con el usuario y la clave de `agr-audit-db`. |
@@ -89,7 +85,7 @@ Cada escenario se describe con las seis partes de Bass. Las medidas son números
 | **Artefacto** | `agr-audit-lo` (una réplica, estrategia `Recreate`), `agr-audit-db` (StatefulSet con volumen) y la llave `AUDIT_CHAIN_KEY` del Secret `agora-credentials`. |
 | **Entorno** | Operación normal en k3s, con elecciones abiertas o cerradas. |
 | **Respuesta** | La verificación (`GET /admin/audit/verify` o `agora audit verify`) recorre la cadena de hashes y señala el evento afectado y el tipo de alteración. |
-| **Medida de la respuesta** | 5 de 5 tipos de ataque detectados, cada uno con el `seq` exacto; 0 falsos positivos con la cadena intacta. La cadena sigue en `valid: true` después de borrar el pod de `agr-audit-lo` y dejar que el Deployment lo recree (Cold Spare, CF1). |
+| **Medida de la respuesta** | 5 de 5 tipos de ataque detectados, cada uno con el `seq` exacto; 0 falsos positivos con la cadena intacta. `AUDIT_CHAIN_KEY` llega a 1 pod (el de `agr-audit-lo`) y `agr-audit-db` rechaza toda lectura sin usuario y clave. Al borrar el pod de `agr-audit-lo` con eventos llegando, el Deployment lo recrea en 11 s, los 3 eventos que llegaron mientras tanto quedan encadenados (0 perdidos) y la cadena sigue en `valid: true` (Cold Spare, CF1). |
 
 #### 4.1.2 Tácticas arquitectónicas aplicadas
 
@@ -116,6 +112,7 @@ ante y recuperarse de los ataques. La tabla muestra cómo se aplica cada una en 
 | S5 | **Detect Intrusion** | Detectar | La verificación compara la cadena guardada con la esperada y nombra el evento alterado. |
 | S5 | **Maintain Audit Trail** | Recuperarse | Los eventos esperan en la cola `audit.vote-registered` mientras el pod se recrea, así que la cadena no queda con huecos. |
 | S5 | **Limit Exposure** | Resistir | `AUDIT_CHAIN_KEY` llega del Secret y solo la recibe `agr-audit-lo`; con S3, solo `agr-audit-lo` alcanza `agr-audit-db`. |
+| S5 | **Authenticate Actors** | Resistir | `agr-audit-db` corre con `mongod --auth`: solo entra quien tiene el usuario y la clave de la base. |
 
 #### 4.1.3 Patrones arquitectónicos aplicados
 
@@ -155,6 +152,9 @@ internos, que quedan ocultos.
 - **Riesgos que quedan.** Las políticas se basan en etiquetas: quien pueda crear pods en `agora` con la etiqueta de otro
   componente hereda sus permisos de red, así que el acceso a la API de Kubernetes debe quedar restringido. El proxy
   acepta 443 y 80 desde cualquier origen, porque con `externalTrafficPolicy: Local` el origen es la IP del cliente.
+  kube-router programa las reglas de un pod nuevo unos segundos después de que arranca: en esa ventana sus primeras
+  conexiones no se filtran y los destinos todavía no lo aceptan. Todo pod nuevo del namespace queda cubierto por
+  `default-deny`: un pod de pruebas (k6) dentro del clúster necesita su propia política.
 
 **S4 · Rate Limiting y Account Lockout.** *Rate Limiting* limita cuántas peticiones acepta el sistema de un mismo
 origen en un intervalo; *Account Lockout* suspende una cuenta después de varios fallos.
@@ -177,17 +177,22 @@ origen en un intervalo; *Account Lockout* suspende una cuenta después de varios
 
 - **Dónde está en AGORA.** En `agr-audit-lo` (cálculo y verificación de la cadena) y en `k8s/apps/agr-audit-lo.yaml`:
   una réplica con estrategia `Recreate`, porque una actualización continua dejaría dos escritores a la vez, y la llave
-  tomada de `agora-credentials`.
+  tomada de `agora-credentials`. En `k8s/data/mongo.yaml`, `agr-audit-db` arranca por el entrypoint de la imagen
+  (solo `args`), que crea el usuario de la base y activa `--auth`. Con `command: ["mongod"]`, como estaba al principio,
+  la base quedaba sin usuarios ni autenticación; lo detectó la verificación de S5 en el clúster.
 - **Riesgos que quedan.** La llave está en un Secret compartido (`agora-credentials`) con las claves de las bases; un
   Secret propio y una regla RBAC limitarían quién puede leerla. Siguen los riesgos del P3: quien tenga la llave o
-  controle el pod de `agr-audit-lo` podría rehacer la cadena.
+  controle el pod de `agr-audit-lo` podría rehacer la cadena. La cabeza de la cadena vive en la memoria del pod: si
+  alguien borra los últimos eventos y luego el pod se recrea, `truncated` no se detecta.
 
 #### 4.1.4 Reverificación en k8s
 
 S1, S2 y S4 se comprueban con `p4/seguridad/verificar-borde-k8s.sh`. El script entra por la IP de un nodo, como lo haría
 un cliente externo, y valida el certificado sin desactivar la verificación (`curl --resolve` y `--cacert` con el
 certificado del Secret). Debe correr en un equipo fuera del clúster. S3 se comprueba con la matriz de alcanzabilidad
-entre pods (`p4/seguridad/s3/`) y S5 con los ataques del P3 contra `agr-audit-db-0`.
+entre pods (`p4/seguridad/s3/verificar-segmentacion-k8s.sh`) y S5 con los ataques del P3 contra `agr-audit-db-0`
+(`p4/seguridad/s5/verificar-auditoria-k8s.sh`). S3 y S5 se midieron el 2026-12-11 en un clúster k3d de 3 nodos (k3s
+v1.31.5) con todos los componentes desplegados; falta repetirlos en el clúster físico de dos nodos.
 
 **S1 · Secure Channel**
 
@@ -225,16 +230,27 @@ entre pods (`p4/seguridad/s3/`) y S5 con los ataques del P3 contra `agr-audit-db
 
 - **Figura 5.** Políticas aplicadas. Comando: `kubectl -n agora get networkpolicy`. Archivo:
   `p4/seguridad/s3/E-S3_politicas.png`.
-- **Figura 6.** Matriz de alcanzabilidad entre pods, antes y después de las políticas. Comando: el script de
-  `p4/seguridad/s3/`. Archivo: `p4/seguridad/s3/E-S3_matriz.png`.
+- **Figura 6.** Matriz de alcanzabilidad entre pods, antes y después de las políticas. Comando:
+  `bash p4/seguridad/s3/verificar-segmentacion-k8s.sh`. Archivo: `p4/seguridad/s3/E-S3_matriz.png` (salidas completas en
+  `matriz_antes_k8s.txt` y `matriz_despues_k8s.txt`).
+- **Figura 7.** El sistema funciona con las políticas puestas. Comando: `bash p4/seguridad/s3/probar-flujo-k8s.sh`.
+  Archivo: `p4/seguridad/s3/E-S3_flujo.png` (salida en `flujo_con_politicas.txt`).
 
-Resultado: pendiente de ejecutar en el clúster.
+| Medida | Sin políticas | Con políticas | ¿Cumple? |
+|---|:-:|:-:|:-:|
+| NetworkPolicies en `agora` | 0 | 21 | — |
+| Caminos no autorizados abiertos | 283 | **0** | Sí |
+| Flujos permitidos abiertos (F3–F19, F21–F24) | 21 de 21 | 21 de 21 | Sí |
+| Pods de AGORA con salida a internet | 19 de 19 | **0 de 19** | Sí |
+| Servicio de lógica → otro servicio de lógica (riesgo aceptado en el P3) | abierto | bloqueado | Sí |
+| Pod sin etiquetas → cualquier componente | abierto | bloqueado | Sí |
+| Flujo completo por HTTPS (página, elecciones, login, voto, resultados, SSE, IO1, auditoría) | — | 8 de 8 | Sí |
 
 **S4 · Rate Limiting y Account Lockout**
 
-- **Figura 7.** IP real del cliente en el log del proxy. Comando: `SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`
+- **Figura 8.** IP real del cliente en el log del proxy. Comando: `SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`
   (comprobación S4.2). Archivo: `p4/seguridad/E-S4_ip_real.png`.
-- **Figura 8.** Ataque repartido entre las dos réplicas y estado de `agr-auth-db`. Comando:
+- **Figura 9.** Ataque repartido entre las dos réplicas y estado de `agr-auth-db`. Comando:
   `NODE_IP2=<IP del nodo 2> SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`. Archivo:
   `p4/seguridad/E-S4_fuerza_bruta_k3s.png`.
 
@@ -252,9 +268,21 @@ Resultado: pendiente de ejecutar en el clúster.
 
 **S5 · Tamper-evident Log**
 
-- **Figura 9.** Los cinco ataques contra `agr-audit-db` y su detección. Comando: los scripts de `p3/s5/` con
-  `kubectl -n agora exec agr-audit-db-0` en lugar de `docker compose exec`. Archivo: `p4/seguridad/s5/E-S5_ataques.png`.
+- **Figura 10.** Los cinco ataques contra `agr-audit-db`, su detección y la caída del pod de `agr-audit-lo`. Comando:
+  `bash p4/seguridad/s5/verificar-auditoria-k8s.sh`. Archivo: `p4/seguridad/s5/E-S5_ataques.png` (salida completa en
+  `p4/seguridad/s5/evidencia/`).
 
-Resultado: pendiente de ejecutar en el clúster.
+| # | Prueba | Esperado | Obtenido | ¿Cumple? |
+|---|---|---|---|:-:|
+| P1 | Réplicas y estrategia de `agr-audit-lo` | 1, `Recreate` | 1, `Recreate` | Sí |
+| P2 | Pods que reciben `AUDIT_CHAIN_KEY` | solo `agr-audit-lo` | solo `agr-audit-lo` | Sí |
+| P3 | Lectura de `agr-audit-db` sin usuario ni clave | rechazada | `requires authentication` | Sí |
+| A | Cambiar `election_id` de un evento | `altered` en su `seq` | `altered` seq 21 | Sí |
+| B | Cambiarlo y rehacer el hash con SHA-256 sin la llave | `altered` | `altered` seq 21 | Sí |
+| C | Borrar un evento de en medio | `missing` | `missing` seq 21 | Sí |
+| D | Insertar un evento falso | `unchained` | `unchained` | Sí |
+| E | Borrar el último evento | `truncated` | `truncated` seq 23 | Sí |
+| — | Cadena al restaurar cada documento | `valid: true` | 5 de 5 | Sí |
+| CF1 | Borrar el pod de `agr-audit-lo` con 3 eventos llegando | cadena válida, 0 eventos perdidos | 11 s sin escritor; 3 de 3 encadenados; `valid: true` | Sí |
 
-<!-- FIN sección Cristian: 4.1 -->
+<!-- FIN sección Cristian y Camilo: 4.1 -->

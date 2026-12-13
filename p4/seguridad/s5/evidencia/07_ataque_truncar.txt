@@ -1,0 +1,39 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:28:32 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+Ataque E: borrar el último evento
+Se borra el evento más reciente: no queda hueco en la cadena, pero agr-audit-lo conoce la cabeza.
+
+--- Documento original en agr-audit-db (seq 23)
+{"_id":"s5-ff2ur8yz-5","event_id":"s5-ff2ur8yz-5","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:00:00Z"},"recorded_at":{"$date":"2026-12-12T04:00:00Z"},"seq":23,"prev_hash":"b01f1bf34cf4d59e87839adf731c9bf01ff7091d59d8867395f1e98f3951210d","hash":"6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6"}
+
+--- Ataque (mongosh dentro de agr-audit-db-0, con el usuario de la base)
+printjson(db.events.deleteOne({_id: "s5-ff2ur8yz-5"}));
+{
+  acknowledged: true,
+  deletedCount: 1
+}
+
+--- Documento después del ataque
+null
+
+--- Verificación después del ataque: agora audit verify (código 1)
+Error: la auditoría fue alterada: hay eventos modificados, borrados o insertados fuera del servicio
+Eventos: 22 (encadenados: 22)
+Último seq: 22
+Último hash: b01f1bf34cf4d59e87839adf731c9bf01ff7091d59d8867395f1e98f3951210d
+Verificado: 2026-12-12T04:28:28Z
+Resultado: ALTERADA, 1 problema(s):
+SEQ  TIPO               EVENTO  DETALLE
+23   borrados al final  -       La cadena termina en seq 22, pero el servicio registró hasta seq 23: se borraron los últimos eventos
+command terminated with exit code 1
+
+JSON: {"valid":false,"total_events":22,"chained_events":22,"head_seq":22,"head_hash":"b01f1bf34cf4d59e87839adf731c9bf01ff7091d59d8867395f1e98f3951210d","known_head_seq":23,"checked_at":"2026-12-12T04:28:27Z","problem_count":1,"problems":[{"kind":"truncated","seq":23,"event_id":null,"detail":"La cadena termina en seq 22, pero el servicio registró hasta seq 23: se borraron los últimos eventos" } ]}Error: la auditoría fue alterada: hay eventos modificados, borrados o insertados fuera del serviciocommand terminated with exit code 1
+
+--- Se restaura el documento y se verifica otra vez (código 0)
+Eventos: 23 (encadenados: 23)
+Último seq: 23
+Último hash: 6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6
+Verificado: 2026-12-12T04:28:31Z
+Resultado: OK, la cadena de auditoría está intacta.

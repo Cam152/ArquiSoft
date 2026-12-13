@@ -1,0 +1,36 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:28:16 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+Ataque D: insertar un evento falso
+Se agrega un VoteRegistered directo en la base, sin pasar por agr-audit-lo.
+
+--- Ataque (mongosh dentro de agr-audit-db-0)
+printjson(db.events.insertOne({_id: "s5-ff2ur8yz-falso", event_id: "s5-ff2ur8yz-falso", type: "VoteRegistered", election_id: 1, occurred_at: new Date(), recorded_at: new Date()}));
+{
+  acknowledged: true,
+  insertedId: 's5-ff2ur8yz-falso'
+}
+
+--- Documento insertado
+{"_id":"s5-ff2ur8yz-falso","event_id":"s5-ff2ur8yz-falso","type":"VoteRegistered","election_id":1,"occurred_at":{"$date":"2026-12-12T04:28:12.346Z"},"recorded_at":{"$date":"2026-12-12T04:28:12.346Z"}}
+
+--- Verificación después del ataque (código 1)
+Eventos: 24 (encadenados: 23)
+Último seq: 23
+Último hash: 6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6
+Verificado: 2026-12-12T04:28:14Z
+Resultado: ALTERADA, 1 problema(s):
+SEQ  TIPO              EVENTO             DETALLE
+-    insertado a mano  s5-ff2ur8yz-falso  Evento sin seq o sin hash: no lo registró el Audit Service
+Error: la auditoría fue alterada: hay eventos modificados, borrados o insertados fuera del servicio
+command terminated with exit code 1
+
+JSON: Error: la auditoría fue alterada: hay eventos modificados, borrados o insertados fuera del servicio{"valid":false,"total_events":24,"chained_events":23,"head_seq":23,"head_hash":"6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6","known_head_seq":23,"checked_at":"2026-12-12T04:28:14Z","problem_count":1,"problems":[{"kind":"unchained","seq":null,"event_id":"s5-ff2ur8yz-falso","detail":"Evento sin seq o sin hash: no lo registró el Audit Service" } ]}command terminated with exit code 1
+
+--- Se borra el evento falso y se verifica otra vez (código 0)
+Eventos: 23 (encadenados: 23)
+Último seq: 23
+Último hash: 6bca20b758bc58acbc7a0f27d4b9a7e862d2579b92ca42e376dbc159d1b669c6
+Verificado: 2026-12-12T04:28:16Z
+Resultado: OK, la cadena de auditoría está intacta.

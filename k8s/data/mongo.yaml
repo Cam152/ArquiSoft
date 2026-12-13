@@ -119,7 +119,9 @@ spec:
       containers:
         - name: mongo
           image: mongo:7
-          command: ["mongod"]
+          # S5: solo args, como agr-votes-db. Un command reemplazaría el ENTRYPOINT de la imagen (docker-entrypoint.sh),
+          # que es el que crea el usuario de MONGO_INITDB_ROOT_* y arranca mongod con --auth. Con command: ["mongod"]
+          # la base quedaba sin usuarios ni autenticación y agr-audit-lo no podía conectarse.
           args: ["--quiet", "--bind_ip_all"]
           ports:
             - containerPort: 27017

@@ -5,6 +5,9 @@ resources:
   - base/namespace.yaml
   - base/configmap.yaml
 
+  # S3 (Camilo): NetworkPolicies. Verificadas con p4/seguridad/s3/verificar-segmentacion-k8s.sh.
+  - policies
+
   - data/postgres.yaml
   - data/mongo.yaml
   - data/redis.yaml

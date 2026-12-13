@@ -1,4 +1,5 @@
-# S3 · Zona de lógica (en el P3: agr-back-net). PROPUESTA para revisión de Camilo.
+# S3 · Zona de lógica (en el P3: agr-back-net).
+# Propuesta de Cristian, revisada por Camilo (S3) y verificada con p4/seguridad/s3/verificar-segmentacion-k8s.sh.
 #
 #   F5–F10  agr-gateway-or -> auth 8081, voter 8001, election 8000, vote 8002, results 8004, audit 8005
 #   F11–F16 cada servicio  -> su base (y nada más)

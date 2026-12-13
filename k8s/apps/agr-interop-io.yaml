@@ -1,0 +1,124 @@
+# agr-interop-io · Adaptador de interoperabilidad (IO1, FastAPI, :8006). Responsable: Camilo.
+# API de resultados para sistemas externos con contrato OpenAPI 3.1 (agr-interop-io/openapi/resultados-v1.yaml).
+# Entra por agr-proxy-rp (/interop/ -> este Service) y lee del gateway (http://agr-gateway-or:8080), como la web.
+#
+# CF1 · Hot Spare: 2 réplicas activas. No guarda estado: cada respuesta se arma con lo que devuelve el gateway.
+# CF2 · Service agr-interop-io:8006 (ClusterIP) -> http://agr-interop-io:8006
+# S3  · NetworkPolicy agr-interop-io (k8s/policies/10-borde.yaml): solo el proxy entra y solo sale hacia el gateway.
+# Llaves de los sistemas externos: Secret agr-interop-keys, propio de este componente (no agora-credentials), que
+# crea p4/io1/crear-secret-interop.sh y no se versiona.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agr-interop-io
+  namespace: agora
+  labels:
+    app: agr-interop-io
+    app.kubernetes.io/part-of: agora
+spec:
+  type: ClusterIP
+  selector:
+    app: agr-interop-io
+  ports:
+    - name: http
+      port: 8006
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agr-interop-io
+  namespace: agora
+  labels:
+    app: agr-interop-io
+    app.kubernetes.io/part-of: agora
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: agr-interop-io
+  template:
+    metadata:
+      labels:
+        app: agr-interop-io
+        app.kubernetes.io/part-of: agora
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: agr-interop-io
+      # El adaptador no usa la API de Kubernetes: sin token montado.
+      automountServiceAccountToken: false
+      containers:
+        - name: agr-interop-io
+          image: ghcr.io/cam152/arquisoft/agr-interop-io:main
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8006
+          env:
+            - name: GATEWAY_URL
+              value: http://agr-gateway-or:8080
+            - name: UPSTREAM_TIMEOUT_S
+              value: "5"
+            - name: INTEROP_API_KEYS
+              valueFrom:
+                secretKeyRef:
+                  name: agr-interop-keys
+                  key: INTEROP_API_KEYS
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: agr-interop-io
+  namespace: agora
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: agr-interop-io

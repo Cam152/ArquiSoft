@@ -1,0 +1,24 @@
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:28:51 -0500   Rama: p4/camilo   Clúster: k3d-agora-camilo
+==============================================================================
+
+Id   Prueba                                             Estado Detalle
+----------------------------------------------------------------------------------------------------
+P1   agr-audit-lo: 1 réplica y estrategia Recreate     OK     1 Recreate
+P2   AUDIT_CHAIN_KEY solo en pods de agr-audit-lo       OK     pods con la llave: agr-audit-lo 
+P3   agr-audit-db exige usuario y clave                 OK     mongod: mongod --quiet --bind_ip_all --auth; sin clave: MongoServerError: Command aggregate requires authentication
+01   eventos de prueba guardados                        OK     5 de 5
+02   cadena intacta antes de atacar                     OK     valid=true, eventos=23
+03   Ataque A: modificar un evento                      OK     esperado altered seq 21; señalado: "kind":"altered","seq":21 
+03b  cadena intacta al restaurar                        OK     
+04   Ataque B: modificar y recalcular el hash           OK     esperado altered seq 21; señalado: "kind":"altered","seq":21 "kind":"broken_link","seq":22 
+04b  cadena intacta al restaurar                        OK     
+05   Ataque C: borrar un evento                         OK     esperado missing seq 21; señalado: "kind":"missing","seq":21 
+05b  cadena intacta al restaurar                        OK     
+06   Ataque D: insertar un evento falso                 OK     esperado unchained; código 1
+06b  cadena intacta al restaurar                        OK     
+07   Ataque E: borrar el último evento                 OK     esperado truncated seq 23; señalado: "kind":"truncated","seq":23 
+07b  cadena intacta al restaurar                        OK     
+08   Cold Spare: pod recreado, eventos encadenados      OK     sin escritor 11 s; 3 de 3 eventos encadenados; seq 23 -> 26
+
+Fallas: 0
