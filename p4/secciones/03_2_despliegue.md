@@ -35,7 +35,7 @@ y datos, y cada zona dice qué flujos entran y salen. Los nombres de pods, IP, i
 | PVC `data-agr-<x>-0` | Volumen | local-path, 2 GiB | Guarda los datos de cada base y del broker en el disco de `agora-control`. |
 | Service | Elemento de red | ClusterIP, headless, LoadBalancer | Nombre estable para llegar a los pods de un componente, estén en el nodo que estén. |
 | NetworkPolicy (22) | Elemento de red | `k8s/policies/`, aplicadas por k3s (kube-router) en cada nodo | `default-deny` cierra toda entrada y salida del namespace `agora`; `allow-dns` abre el DNS; una política por componente abre sus flujos F1–F25. Forman las zonas de la tabla siguiente. |
-| CoreDNS | Pod de `kube-system` | CoreDNS 1.15 | Resuelve los nombres de los Services (C2). |
+| CoreDNS | Pod de `kube-system` | CoreDNS 1.15 | Resuelve los nombres de los Services (CF2). |
 | ServiceLB | Pods de `kube-system` (uno por nodo) | klipper-lb | Publica los puertos 443 y 80 del Service `agr-proxy-rp` en la IP de cada nodo. |
 
 **Zonas de red (S3).** En Kubernetes la red de pods es plana: cualquier pod llega a cualquier otro, en cualquier nodo.
@@ -73,11 +73,11 @@ clúster, con los pods repartidos entre los dos nodos: 22 flujos permitidos abie
 
 | Patrón | Dónde se ve en la vista |
 |---|---|
-| **Cluster** (C3) | Dos nodos administrados por k3s como un solo sistema: si un nodo cae, sus pods sin estado se vuelven a crear en el otro. |
-| **Replication · Hot Spare** (C1) | Dos réplicas activas de proxy, web, interoperabilidad, gateway, auth, voter y vote, y tres de election, repartidas entre los dos nodos con anti-afinidad (la del proxy es obligatoria: una por nodo). |
-| **Replication · Cold Spare** (C1) | `agr-audit-lo` tiene un solo pod (un solo escritor de la cadena de S5, `Recreate`): si cae, Kubernetes crea otro. `agr-results-lo` también tiene un pod, porque guarda los streams SSE en memoria. |
+| **Cluster** (CF3) | Dos nodos administrados por k3s como un solo sistema: si `agora-worker` cae, sus pods sin estado se vuelven a crear en `agora-control` (tras el tiempo de desalojo de Kubernetes, 300 s por defecto). Las bases y el servidor de k3s están en `agora-control`. El clúster MongoDB de 3 nodos de CF3 corre en una topología aparte con Docker Compose y no aparece en esta vista (4.3.3). |
+| **Replication · Hot Spare** (CF1) | Dos réplicas activas de proxy, web, interoperabilidad, gateway, auth, voter y vote, y tres de election, repartidas entre los dos nodos con anti-afinidad (la del proxy es obligatoria: una por nodo). |
+| **Replication · Cold Spare** (CF1) | `agr-audit-lo` tiene un solo pod (un solo escritor de la cadena de S5, `Recreate`): si cae, Kubernetes crea otro. `agr-results-lo` también tiene un pod, porque guarda los streams SSE en memoria. |
 | **Load Balancer** (R1) | ServiceLB reparte la entrada entre los dos nodos; el proxy reparte entre los pods del gateway (Service headless) y cada Service reparte entre sus pods. |
-| **Service Discovery** (C2) | Los contenedores se encuentran por el nombre del Service, resuelto por CoreDNS, sin conocer el nodo ni la IP del pod. |
+| **Service Discovery** (CF2) | Los contenedores se encuentran por el nombre del Service, resuelto por CoreDNS, sin conocer el nodo ni la IP del pod. |
 | **Network Segmentation** (S3) | Seis zonas (borde, presentación, orquestación, lógica, mensajería y datos) definidas con 22 NetworkPolicies: negar todo por defecto y abrir cada flujo en la salida del origen y en la entrada del destino. Preserva las zonas de las 11 redes del P3 y además cierra dos caminos que el P3 dejaba: entre servicios de lógica y en sentido inverso (de una base hacia su servicio). |
 | **Init Container** | `generate-definitions` prepara la configuración de RabbitMQ antes de que arranque `rabbitmq` en el mismo pod. |
 

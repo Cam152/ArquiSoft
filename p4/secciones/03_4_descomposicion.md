@@ -6,13 +6,12 @@
 
 La vista descompone AGORA en módulos funcionales, submódulos y funcionalidades, con la relación *is part of*. Junto a
 cada módulo va el componente que lo implementa. Frente al Prototipo 3 hay dos módulos nuevos: **(8) Interoperabilidad**
-(IO1) y **(9) Tolerancia a fallas** (CF4). El módulo (7) Acceso seguro suma dos funcionalidades. Lo nuevo del
-Prototipo 4 está resaltado.
+(IO1) y **(9) Tolerancia a fallas** (CF4). El módulo (7) Acceso seguro suma dos funcionalidades.
 
 <figure><img src="../../artifacts/p4_descomposicion.png" alt="Vista de descomposición del P4"><figcaption>Figura 4. Vista de descomposición del Prototipo 4, con las convenciones del P3. Generada con <code>.venv/bin/python p4/gen_diagramas.py descomposicion</code>.</figcaption></figure>
 
 **Notación.** Cada caja es un elemento de la descomposición; cada línea une un elemento con aquel del que *is part of*. Debajo
-de cada módulo va el componente que lo implementa. En rojo, lo nuevo del Prototipo 4; en amarillo, lo que se modificó.
+de cada módulo va el componente que lo implementa.
 
 #### 3.4.2 Descripción de los elementos arquitectónicos y sus relaciones
 
@@ -26,7 +25,7 @@ de cada módulo va el componente que lo implementa. En rojo, lo nuevo del Protot
 | (4) Votación | Módulo | `agr-gateway-or` y `agr-vote-lo` | Saga del voto, voto anónimo y publicación del evento. Sin cambios. |
 | (5) Resultados | Módulo | `agr-results-lo` y `agr-gateway-or` | Conteo, consulta y transmisión en vivo. Sin cambios. |
 | (6) Auditoría | Módulo | `agr-audit-lo`, `agr-gateway-or` y `agr-admin-fr` | Registro encadenado (6.1) y verificación de integridad (6.2) (S5). Sin cambios funcionales. |
-| (7) Acceso seguro | Módulo | `agr-proxy-rp` | Canal cifrado, enrutamiento, protección del borde, límite por IP y reparto entre réplicas. **Modificado:** reparte por petición entre los pods del gateway (RD1) y agrega 7.6 y 7.7. |
+| (7) Acceso seguro | Módulo | `agr-proxy-rp` | Canal cifrado, enrutamiento, protección del borde, límite por IP y reparto entre réplicas. **Modificado:** reparte por petición entre los pods del gateway (R1) y agrega 7.6 y 7.7. |
 | **(8) Interoperabilidad** | **Módulo nuevo** | `agr-interop-io` | Expone las elecciones y sus resultados a sistemas externos con un contrato estándar (IO1). |
 | (8.1) Contrato | Submódulo | `agr-interop-io` | El contrato OpenAPI 3.1, escrito a mano y publicado por el servidor. |
 | (8.2) Consulta para sistemas externos | Submódulo | `agr-interop-io` | Operaciones de solo lectura, en JSON o CSV, con llave por sistema. |
@@ -58,7 +57,7 @@ de cada módulo va el componente que lo implementa. En rojo, lo nuevo del Protot
 - (9) Tolerancia a fallas protege las llamadas del gateway en (4), (5) y (6) y en las lecturas de (2). La saga de (4)
   no reintenta el voto: si el circuito del Vote Service está abierto, desmarca la participación (3.3) y responde 503.
   (8.2.5) traduce el 503 de (9) a un error RFC 9457 para el sistema externo.
-- Como en el P3, las decisiones de despliegue (réplicas, Service Discovery, Cluster, autoscaling y NetworkPolicies) no
+- Como en el P3, las decisiones de despliegue (réplicas, Service Discovery, Cluster, caché y NetworkPolicies) no
   son funciones del sistema y no aparecen en esta vista; están en las estructuras de despliegue y C&C.
 
 

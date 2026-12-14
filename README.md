@@ -69,8 +69,9 @@ Condiciones que salen del Laboratorio 8:
   así, porque el gateway llama a servicios que pueden estar en el otro nodo. Hay que reinstalar k3s con
   `--flannel-iface tailscale0` (o con `--flannel-backend wireguard-native`) y comprobar la comunicación entre pods de
   nodos distintos antes de desplegar.
-- **Tiempo de desalojo.** Kubernetes espera 300 s antes de mover los pods de un nodo caído. Para CF3 se baja con
-  `tolerations` (`node.kubernetes.io/unreachable` y `not-ready`, `tolerationSeconds: 30`).
+- **Tiempo de desalojo.** Kubernetes espera 300 s antes de mover los pods de un nodo caído. El plan era bajarlo con
+  `tolerations` (`tolerationSeconds: 30`); no se aplicó en `k8s/`, así que rige el valor por defecto (ver CF3 en el
+  artefacto).
 - **Plan B.** Si la red entre los dos equipos no se estabiliza, el clúster se monta con **k3d** (k3s de tres nodos
   dentro de Docker en un solo equipo) y la caída de un nodo se simula con `docker stop`.
 

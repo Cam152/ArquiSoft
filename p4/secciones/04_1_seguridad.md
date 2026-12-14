@@ -102,7 +102,7 @@ ante y recuperarse de los ataques. La tabla muestra cómo se aplica cada una en 
 | S2 | **Separate Entities** | Resistir | El proxy no tiene lógica ni datos: comprometerlo no da acceso a las bases. |
 | S2 | **Detect Service Denial** | Detectar | El proxy responde 413 a los cuerpos de más de 1 MB antes de que lleguen a los servicios. |
 | S3 | **Separate Entities** | Resistir | Cada base solo acepta a su servicio. `agr-vote-lo` y `agr-voter-lo` no alcanzan la base del otro, así que nadie llega a la vez a quién votó y a qué se votó. |
-| S3 | **Limit Access** | Resistir | `default-deny` para entrada y salida en el namespace `agora`; cada flujo F1–F22 se abre con una política por componente. |
+| S3 | **Limit Access** | Resistir | `default-deny` para entrada y salida en el namespace `agora`; cada flujo F1–F25 se abre con una política por componente. |
 | S3 | **Limit Exposure** | Resistir | Ningún pod tiene salida a internet; la consola de RabbitMQ solo se usa con `kubectl port-forward`. |
 | S4 | **Detect Service Denial** | Detectar | `limit_req` por IP en `/api/auth/login`. `externalTrafficPolicy: Local` evita que los clientes compartan la IP del nodo. |
 | S4 | **Lock Computer** | Reaccionar | Bloqueo de 15 minutos al quinto fallo. El contador está en `agr-auth-db` y es el mismo para las dos réplicas de `agr-auth-lo`. |
@@ -193,52 +193,124 @@ certificado del Secret). Debe correr en un equipo fuera del clúster. S3 se comp
 entre pods (`p4/seguridad/s3/verificar-segmentacion-k8s.sh`) y S5 con los ataques del P3 contra `agr-audit-db-0`
 (`p4/seguridad/s5/verificar-auditoria-k8s.sh`). S3 y S5 se midieron primero el 2026-12-11 en un clúster k3d de 3 nodos
 (k3s v1.31.5). S3 se repitió el 2026-12-13 en el clúster físico de dos nodos (`agora-control` y `agora-worker`, k3s
-v1.37.3), con la caché de R2 desplegada; falta repetir S5 allí.
+v1.37.3), con la caché de R2 desplegada. S1, S2 y S4 se midieron el 2026-12-13 en la prueba
+de integración de la rama completa, en un clúster k3d de 2 nodos en un solo equipo (salidas en
+`p4/evidencias/integracion_k3d/06_s1_s2_s4_borde.txt` y `06c_s4_un_nodo.txt`).
+En las figuras de esta sección, los espacios de relleno de las salidas se acortaron y las líneas más largas se
+recortaron con «…»; las salidas completas están en los archivos citados.
 
 **S1 · Secure Channel**
 
-- **Figura 1.** Pruebas de S1 contra las dos réplicas del proxy. Comando:
-  `NODE_IP2=<IP del nodo 2> SOLO=s1 bash p4/seguridad/verificar-borde-k8s.sh`. Archivo: `p4/seguridad/E-S1_tls_k3s.png`.
-- **Figura 2.** Secret y montaje en el pod. Comandos: `kubectl -n agora describe secret agr-proxy-tls` y
-  `kubectl -n agora exec deploy/agr-proxy-rp -- sh -c "mount | grep certs"`. Archivo: `p4/seguridad/E-S1_secret.png`.
+```text
+S1.1  TLS 1.2 aceptado (réplica del nodo 127.0.0.1)  esperado: 200  obtenido: 200  OK
+S1.2  TLS 1.3 aceptado (réplica del nodo 127.0.0.1)  esperado: 200  obtenido: 200  OK
+       tls1_2: Protocol: TLSv1.2  Protocol : TLSv1.2  Cipher : ECDHE-RSA-AES256-GCM-SHA384
+       tls1_3: Protocol: TLSv1.3
+S1.3  TLS 1.1 rechazado por el servidor  esperado: rechazado  obtenido: rechazado  OK
+S1.4  ssl_protocols en agr-proxy-rp-78f6f549f-2kpkg  esperado: TLSv1.2 TLSv1.3; obtenido: TLSv1…
+S1.4  ssl_protocols en agr-proxy-rp-78f6f549f-jcrcj  esperado: TLSv1.2 TLSv1.3; obtenido: TLSv1…
+S1.5  HTTP redirige a la misma ruta en HTTPS  esperado: 301  obtenido: 301  OK
+       Location: https://localhost/api/health?x=1
+S1.6  Respuestas HTTPS con HSTS (/, API, 404 y 413)  esperado: 5 de 5  obtenido: 5 de 5  OK
+S1.7  Certificado servido = certificado del Secret  esperado: igual  obtenido: igual  OK
+       SHA-256: E1:2B:B5:F7:39:D0:59:CF:1F:C2:C7:0A:D7:E9:04:B6:73:11:B3:0A:F8:C8:91:1D:EB:D1:2…
+S1.8  Tipo del Secret agr-proxy-tls  esperado: kubernetes.io/tls obtenido: kubernetes.io/tls OK
+S1.9  /etc/nginx/certs viene del Secret (tmpfs), no de la imagen  esperado: tmpfs  obtenido: tm…
+S1.10  Llaves o certificados versionados en Git  esperado: 0  obtenido: 0  OK
+       La imagen tampoco trae la llave: lo comprueba el CI en cada build (job system, .github/w…
+S1.11  GET / por HTTPS  esperado: 200  obtenido: 200  OK
+S1.12  GET /api/elections por HTTPS  esperado: 200  obtenido: 200  OK
+S1.13  Resultados en vivo (SSE) por HTTPS  esperado: text/event-stream obtenido: text/event-str…
+S1.14  Inicio de sesión por HTTPS (documento 1005)  esperado: 200  obtenido: 200  OK
+```
+
+**Figura 1.** Comprobaciones de S1 en k3d (2026-12-13), con las dos réplicas del proxy en nodos distintos. Comando:
+`bash p4/seguridad/verificar-borde-k8s.sh`; salida en `p4/evidencias/integracion_k3d/06_s1_s2_s4_borde.txt`.
 
 | Comprobación (`verificar-borde-k8s.sh`) | Esperado | Obtenido | ¿Cumple? |
 |---|---|---|---|
-| S1.1–S1.4 · Versiones de TLS en las 2 réplicas | 1.2 y 1.3 sí; 1.1 no | | |
-| S1.5 · Redirección HTTP | 301 a la misma ruta | | |
-| S1.6 · HSTS | 5 de 5 | | |
-| S1.7–S1.9 · Certificado del Secret, montado como `tmpfs` | igual; `tmpfs` | | |
-| S1.10 · Llaves en Git (en la imagen lo revisa el CI) | 0 | | |
-| S1.11–S1.14 · Página, elecciones, SSE e inicio de sesión por HTTPS | 200; `text/event-stream` | | |
+| S1.1–S1.4 · Versiones de TLS en las 2 réplicas | 1.2 y 1.3 sí; 1.1 no | 1.2 y 1.3 aceptadas, 1.1 rechazada; `TLSv1.2 TLSv1.3` en las 2 réplicas | Sí |
+| S1.5 · Redirección HTTP | 301 a la misma ruta | 301 a `https://localhost/api/health?x=1` | Sí |
+| S1.6 · HSTS | 5 de 5 | 5 de 5 | Sí |
+| S1.7–S1.9 · Certificado del Secret, montado como `tmpfs` | igual; `tmpfs` | igual (SHA-256 `E1:2B:…:D3:32`); `kubernetes.io/tls`; `tmpfs` | Sí |
+| S1.10 · Llaves en Git (en la imagen lo revisa el CI) | 0 | 0 | Sí |
+| S1.11–S1.14 · Página, elecciones, SSE e inicio de sesión por HTTPS | 200; `text/event-stream` | 200, 200, `text/event-stream` y 200 | Sí |
 
 **S2 · Reverse Proxy**
 
-- **Figura 3.** Services del clúster: solo el proxy sale. Comando: `kubectl get svc -A -o wide`. Archivo:
-  `p4/seguridad/E-S2_servicios.png`.
-- **Figura 4.** Pruebas de S2. Comando: `SOLO=s2 bash p4/seguridad/verificar-borde-k8s.sh`. Archivo:
-  `p4/seguridad/E-S2_borde_k3s.png`.
+```text
+S2.1  Services alcanzables desde fuera del clúster  esperado: agora/agr-proxy-rp obtenido: agor…
+       agr-proxy-rp  LoadBalancer  10.43.16.98  192.168.32.2,192.168.32.3  443:30443/TCP,80:300…
+S2.2  Recursos Ingress en el clúster  esperado: 0  obtenido: 0  OK
+S2.3  Traefik instalado (k3s con --disable traefik)  esperado: 0  obtenido: 0  OK
+S2.4  Puerto 3000 del nodo (web o gateway directos)  esperado: cerrado  obtenido: cerrado  OK
+S2.4  Puerto 8080 del nodo (web o gateway directos)  esperado: cerrado  obtenido: cerrado  OK
+S2.5  Encabezados Server, X-Powered-By o X-Nextjs-*  esperado: 0  obtenido: 0  OK
+S2.6  Respuestas con los 6 encabezados de seguridad  esperado: 5 de 5  obtenido: 5 de 5  OK
+S2.7  /api/admin/elections no se expone  esperado: 404  obtenido: 404  OK
+S2.8  Cuerpo de 1,1 MB rechazado por el proxy  esperado: 413  obtenido: 413  OK
+S2.9  resolver de Nginx = DNS del clúster (10.43.0.10)  esperado: 10.43.0.10  obtenido: 10.43.0…
+S2.10  Destinos del proxy (FQDN del clúster)  esperado: ok  obtenido: ok  OK
+S2.11  Proxy -> agr-web-fr (F21, permitido)  esperado: abierto  obtenido: abierto  OK
+S2.12  Proxy -> agr-auth-lo (no autorizado)  esperado: bloqueado  obtenido: bloqueado  OK
+```
+
+**Figura 2.** Comprobaciones de S2 en k3d (2026-12-13). Comando: `bash p4/seguridad/verificar-borde-k8s.sh`; salida
+en `p4/evidencias/integracion_k3d/06_s1_s2_s4_borde.txt`.
 
 | Comprobación (`verificar-borde-k8s.sh`) | Esperado | Obtenido | ¿Cumple? |
 |---|---|---|---|
-| S2.1 · Services alcanzables desde fuera | `agora/agr-proxy-rp` | | |
-| S2.2–S2.3 · Recursos Ingress y Traefik | 0 y 0 | | |
-| S2.4 · Puertos 3000 y 8080 del nodo | cerrados | | |
-| S2.5–S2.6 · Encabezados | 0 de tecnología; los 6 de seguridad en 5 de 5 | | |
-| S2.7–S2.8 · `/api/admin` y cuerpo de 1,1 MB | 404 y 413 | | |
-| S2.9–S2.10 · DNS y destinos del proxy | IP de `kube-dns`; nombres completos | | |
+| S2.1 · Services alcanzables desde fuera | `agora/agr-proxy-rp` | solo `agora/agr-proxy-rp` (`LoadBalancer`, 443 y 80) | Sí |
+| S2.2–S2.3 · Recursos Ingress y Traefik | 0 y 0 | 0 y 0 | Sí |
+| S2.4 · Puertos 3000 y 8080 del nodo | cerrados | cerrados | Sí |
+| S2.5–S2.6 · Encabezados | 0 de tecnología; los 6 de seguridad en 5 de 5 | 0; 5 de 5 | Sí |
+| S2.7–S2.8 · `/api/admin` y cuerpo de 1,1 MB | 404 y 413 | 404 y 413 | Sí |
+| S2.9–S2.10 · DNS y destinos del proxy | IP de `kube-dns`; nombres completos | `10.43.0.10`; nombres completos | Sí |
+| S2.11–S2.12 · Proxy → web (F21) y proxy → `agr-auth-lo` | abierto y bloqueado | abierto y bloqueado | Sí |
 
 **S3 · Network Segmentation**
 
-- **Figura 5.** Políticas aplicadas. Comando: `kubectl -n agora get networkpolicy`. Archivo:
-  `p4/seguridad/s3/E-S3_politicas.png`.
-- **Figura 6.** Matriz de alcanzabilidad entre pods, antes y después de las políticas, en k3d. Comando:
-  `bash p4/seguridad/s3/verificar-segmentacion-k8s.sh`. Archivo: `p4/seguridad/s3/E-S3_matriz.png` (salidas completas en
-  `matriz_antes_k8s.txt` y `matriz_despues_k8s.txt`).
+```text
+Matriz de alcanzabilidad entre pods · AGORA en Kubernetes (Prototipo 4, S3)
+2026-12-11 23:24:30 -0500 · rama p4/camilo (2295cb7)
+Clúster: k3d-agora-camilo · v1.31.5+k3s1
+Nodos: k3d-agora-camilo-agent-0(Ready) k3d-agora-camilo-agent-1(Ready) k3d-agora-camilo-server-…
+NetworkPolicies en agora: 21
+…
+Resumen
+  Orígenes probados:  20
+  Flujos permitidos abiertos (F):  21
+  Entrada pública proxy:443 (P):  1
+  Caminos NO autorizados abiertos (X):  0
+  Pares bloqueados:  301
+  Orígenes que resuelven el DNS del clúster: 20 de 20
+  Orígenes con salida a internet:  1 de 20
+```
+
+**Figura 3.** Resumen de la matriz de alcanzabilidad entre pods con las políticas, en k3d (2026-12-11). Comando:
+`bash p4/seguridad/s3/verificar-segmentacion-k8s.sh`; salidas completas, antes y después, en
+`p4/seguridad/s3/matriz_antes_k8s.txt` y `matriz_despues_k8s.txt`.
 
 <figure class="shot"><img src="../seguridad/s3/E-S3_matriz_cluster.png" alt="Evidencia"><figcaption>Figura 7. S3 en el clúster físico de dos nodos: desde un pod de cada componente (en <code>agora-control</code> o <code>agora-worker</code>), una conexión TCP al puerto de cada otro componente, por nombre y por IP del pod. Cada fila es un origen; F# es un flujo permitido abierto, «.» un camino bloqueado. Solo abren los 22 flujos permitidos y 0 caminos no autorizados, también entre nodos (por ejemplo el gateway en agora-worker hacia los servicios en agora-control). La única salida a internet es la del pod de prueba en otro namespace (<code>otro-ns</code>), que no es de AGORA. Comando: <code>bash p4/seguridad/s3/verificar-segmentacion-k8s.sh p4/seguridad/s3/matriz_cluster_2nodos.txt</code>.</figcaption></figure>
 
-- **Figura 8.** El sistema funciona con las políticas puestas. Comando: `bash p4/seguridad/s3/probar-flujo-k8s.sh`.
-  Archivo: `p4/seguridad/s3/E-S3_flujo.png` (salida en `flujo_con_politicas.txt`).
+```text
+AGORA en k3s con NetworkPolicies · flujo completo por https://localhost:9443 (nodo 127.0.0.1)
+2026-12-11 23:26:52 -0500 · NetworkPolicies en agora: 21
+
+  OK  E1  Página de inicio (proxy -> web)  HTTP 200
+  OK  E2  Elecciones (proxy -> gateway -> election -> base)  HTTP 200, 3 elecciones
+  OK  E3  Inicio de sesión (gateway -> auth -> base)  HTTP 200, documento 1004
+  OK  E4  Voto: saga voter + vote, evento al broker  HTTP 201
+  OK  E5  Resultados (results consume del broker, Redis)  total_votes 1 -> 2
+  OK  E6  Resultados en vivo (SSE)  text/event-stream; charset=utf-8
+  OK  E7  IO1: resultados para un sistema externo  HTTP 200, total_votes 2
+  OK  E8  Auditoría: CLI -> gateway -> audit (cadena válida) "valid":true,"total_events":18
+
+Fallas: 0
+```
+
+**Figura 5.** El sistema funciona con las políticas puestas (k3d, 2026-12-11). Comando:
+`bash p4/seguridad/s3/probar-flujo-k8s.sh`; salida en `p4/seguridad/s3/flujo_con_politicas.txt`.
 
 | Medida | Sin políticas (k3d) | Con políticas (k3d) | Con políticas, clúster de dos nodos | ¿Cumple? |
 |---|:-:|:-:|:-:|:-:|
@@ -252,29 +324,80 @@ v1.37.3), con la caché de R2 desplegada; falta repetir S5 allí.
 
 **S4 · Rate Limiting y Account Lockout**
 
-- **Figura 9.** IP real del cliente en el log del proxy. Comando: `SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`
-  (comprobación S4.2). Archivo: `p4/seguridad/E-S4_ip_real.png`.
-- **Figura 10.** Ataque repartido entre las dos réplicas y estado de `agr-auth-db`. Comando:
-  `NODE_IP2=<IP del nodo 2> SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`. Archivo:
-  `p4/seguridad/E-S4_fuerza_bruta_k3s.png`.
+```text
+S4.1  externalTrafficPolicy del Service agr-proxy-rp  esperado: Local  obtenido: Local  OK
+S4.2  IP que ve el proxy (sin SNAT)  esperado: ip-del-cliente  obtenido: ip-del-cliente  OK
+       Registro: [pod/agr-proxy-rp-78f6f549f-jcrcj/agr-proxy-rp] 192.168.32.1 [13/Dec/2026:05:4…
+Ataque por una sola réplica (A = 192.168.32.2). Con NODE_IP2 se prueba también el reparto entre…
+1  1001 clave errada, intento 1  esperado: 401  obtenido: 401  OK
+2  1001 clave errada, intento 2  esperado: 401  obtenido: 401  OK
+3  1001 clave errada, intento 3  esperado: 401  obtenido: 401  OK
+4  1001 clave errada, intento 4  esperado: 401  obtenido: 401  OK
+5  1001 5.º fallo: la cuenta se bloquea  esperado: 423  obtenido: 423  OK
+6  1001 clave CORRECTA durante el bloqueo  esperado: 423  obtenido: 423  OK
+7  7.º intento seguido, otro documento (1002)  esperado: 429  obtenido: 429  OK
+8  8.º intento seguido, otro documento (1003)  esperado: 429  obtenido: 429  OK
+Estado en agr-auth-db (documento, intentos fallidos, bloqueada):
+       1001 5 t
+       1002 0 f
+       1003 0 f
+       1004 0 f
+       1005 0 f
+S4.3  Contadores en agr-auth-db (lo rechazado por el proxy no cuenta) esperado: coinciden  obte…
+Resultado: 11 de 11 comprobaciones cumplen.
+```
 
-| # | Réplica | Documento y clave | Esperado | Obtenido |
-|---|---|---|:-:|:-:|
-| 1–3 | A | 1001, clave errada | 401 | |
-| 4 | B | 1001, clave errada | 401 | |
-| 5 | B | 1001, clave errada (5.º fallo) | 423 | |
-| 6 | B | 1001, clave correcta durante el bloqueo | 423 | |
-| 7–9 | A | 1002, 1003 y 1004, clave errada | 401 | |
-| 10 | A | 1005 (7.º intento seguido en A) | 429 | |
-| 11–13 | B | 1002, 1003 y 1004, clave errada | 401 | |
-| 14 | B | 1005 (7.º intento seguido en B) | 429 | |
-| — | `agr-auth-db` | 1001: 5 fallos y bloqueada; 1002–1004: 2; 1005: 0 | coincide | |
+**Figura 9.** S4 entrando por la IP de un nodo, como un cliente externo (k3d, 2026-12-13). Comando:
+`NODE_IP=<IP del nodo> PUERTO=443 SOLO=s4 bash p4/seguridad/verificar-borde-k8s.sh`; salida en
+`p4/evidencias/integracion_k3d/06c_s4_un_nodo.txt`.
+
+| # | Comprobación (por la IP de un nodo) | Esperado | Obtenido | ¿Cumple? |
+|---|---|:-:|:-:|:-:|
+| S4.1 | `externalTrafficPolicy` del Service del proxy | `Local` | `Local` | Sí |
+| S4.2 | IP que registra el proxy | la del cliente | `192.168.32.1`, no una 10.42.x.x ni 10.43.x.x | Sí |
+| 1–4 | 1001, clave errada | 401 | 401 | Sí |
+| 5 | 1001, clave errada (5.º fallo) | 423 | 423 | Sí |
+| 6 | 1001, clave correcta durante el bloqueo | 423 | 423 | Sí |
+| 7–8 | 1002 y 1003 (7.º y 8.º intento seguido) | 429 | 429 | Sí |
+| S4.3 | `agr-auth-db`: lo rechazado por el proxy no cuenta | 1001: 5 y bloqueada; 1002–1005: 0 | coincide | Sí |
+
+Entrando por `localhost:9443` (06), el balanceador propio de k3d repartió las conexiones entre los proxies de los dos
+nodos y cada uno contó su parte: los intentos 7 y 8 llegaron a `agr-auth-lo` (401 en vez de 429) y el resultado fue
+36 de 39. Es el riesgo ya descrito: el límite por IP cuenta por réplica del proxy. El bloqueo de cuenta, en cambio, no depende
+de la réplica: el contador está en `agr-auth-db`, compartido por las dos réplicas de `agr-auth-lo`.
 
 **S5 · Tamper-evident Log**
 
-- **Figura 11.** Los cinco ataques contra `agr-audit-db`, su detección y la caída del pod de `agr-audit-lo`. Comando:
-  `bash p4/seguridad/s5/verificar-auditoria-k8s.sh`. Archivo: `p4/seguridad/s5/E-S5_ataques.png` (salida completa en
-  `p4/seguridad/s5/evidencia/`).
+```text
+AGORA - Prototipo 4 - S5 Auditoría a prueba de alteraciones en k3s
+Fecha: 2026-12-11 23:28:51 -0500  Rama: p4/camilo  Clúster: k3d-agora-camilo
+==============================================================================
+
+Id  Prueba  Estado Detalle
+-----------------------------------------------------------------------------------------------…
+P1  agr-audit-lo: 1 réplica y estrategia Recreate  OK  1 Recreate
+P2  AUDIT_CHAIN_KEY solo en pods de agr-audit-lo  OK  pods con la llave: agr-audit-lo
+P3  agr-audit-db exige usuario y clave  OK  mongod: mongod --quiet --bind_ip_all --auth; sin cl…
+01  eventos de prueba guardados  OK  5 de 5
+02  cadena intacta antes de atacar  OK  valid=true, eventos=23
+03  Ataque A: modificar un evento  OK  esperado altered seq 21; señalado: "kind":"altered","seq…
+03b  cadena intacta al restaurar  OK
+04  Ataque B: modificar y recalcular el hash  OK  esperado altered seq 21; señalado: "kind":"al…
+04b  cadena intacta al restaurar  OK
+05  Ataque C: borrar un evento  OK  esperado missing seq 21; señalado: "kind":"missing","seq":21
+05b  cadena intacta al restaurar  OK
+06  Ataque D: insertar un evento falso  OK  esperado unchained; código 1
+06b  cadena intacta al restaurar  OK
+07  Ataque E: borrar el último evento  OK  esperado truncated seq 23; señalado: "kind":"truncat…
+07b  cadena intacta al restaurar  OK
+08  Cold Spare: pod recreado, eventos encadenados  OK  sin escritor 11 s; 3 de 3 eventos encade…
+
+Fallas: 0
+```
+
+**Figura 11.** Los cinco ataques contra `agr-audit-db`, su detección y la caída del pod de `agr-audit-lo` (k3d,
+2026-12-11). Comando: `bash p4/seguridad/s5/verificar-auditoria-k8s.sh`; salida completa en
+`p4/seguridad/s5/evidencia/`.
 
 | # | Prueba | Esperado | Obtenido | ¿Cumple? |
 |---|---|---|---|:-:|

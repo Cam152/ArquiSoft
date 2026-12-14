@@ -108,7 +108,7 @@ class Canvas:
     def box(self, x, y, w, h, kind, num, name, tech, sub="", new=False, dashed=False):
         f, c = K[kind]
         style = "dashed" if dashed else "solid"
-        tag = '<div style="position:absolute;right:12px;top:-10px"><span class="tag">NUEVO EN EL P4</span></div>' if new else ""
+        tag = ""
         sub_html = f'<div style="font-size:12.5px;color:#3b4252;margin-top:2px">{sub}</div>' if sub else ""
         self.divs.append(
             f'<div class="abs" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;background:{f};'
@@ -125,7 +125,7 @@ class Canvas:
             f'<path d="M{x},{y} L{x},{y + h - ry} A{w / 2},{ry} 0 0 0 {x + w},{y + h - ry} L{x + w},{y} Z" '
             f'fill="{f}" stroke="{c}" stroke-width="2.2"/>'
             f'<ellipse cx="{cx}" cy="{y}" rx="{w / 2}" ry="{ry}" fill="{f}" stroke="{c}" stroke-width="2.2"/>')
-        tag = '<div><span class="tag">NUEVO EN EL P4</span></div>' if new else ""
+        tag = ""
         self.divs.append(
             f'<div class="abs" style="left:{x}px;top:{y + 12}px;width:{w}px;height:{h - 22}px;display:flex;'
             f'flex-direction:column;justify-content:center;align-items:center;text-align:center;z-index:3">'
@@ -134,7 +134,7 @@ class Canvas:
             f'<div style="font-size:11.5px;color:#3b4252">{sub}</div></div>')
 
     def actor(self, x, y, w, h, title, sub, new=False):
-        tag = ' <span class="tag" style="background:#fff;color:%s">NUEVO</span>' % NAVY if new else ""
+        tag = ""
         self.divs.append(
             f'<div class="abs" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;background:{NAVY};color:#fff;'
             f'border-radius:34px;display:flex;flex-direction:column;justify-content:center;align-items:center;'
@@ -147,8 +147,6 @@ class Canvas:
     def label(self, x, y, text, color, anchor="left", bold_new=False):
         tr = {"left": "translate(0,-50%)", "right": "translate(-100%,-50%)", "center": "translate(-50%,-50%)"}[anchor]
         style = f"border-color:{color};color:{color};transform:{tr}"
-        if bold_new:
-            style += f";box-shadow:0 0 0 2px #fff,0 0 0 3.5px {NEW}"
         self.divs.append(f'<div class="lbl" style="left:{x}px;top:{y}px;{style}">{text}</div>')
 
     def line(self, pts, color, dash=None, arrow=False, width=2.4):
@@ -208,12 +206,12 @@ def legend_cc():
         + sw("or", "Orquestación (-or)") + sw("lo", "Lógica (-lo)") + sw("as", "Asincronía (-as)") + sw("db", "Datos (-db)")
         + sw("k8", "Plataforma k3s")
         + '<div class="it"><span class="port" style="position:static;transform:none">pN</span>Puerto</div>'
-        + '<div class="it"><span class="tag">NUEVO EN EL P4</span>Elemento o conector nuevo</div></div>'
+        + '</div>'
         '<div class="row">' + ln(C_REST, "REST (JSON)") + ln(C_GQL, "GraphQL") + ln(C_SSE, "SSE (flujo)")
         + ln(C_HTTP, "HTTP · páginas") + ln(C_AMQP, "AMQP · publica", "6 4", "arrow") + ln(C_AMQP, "AMQP · consume", "", "arrow")
         + ln(C_DB, "Conector de base de datos", "6 4", "arrow") + ln(C_DNS, "DNS (c27)", "2 4") + '</div>'
         '<div class="note">Bola: interfaz que ofrece el servidor · socket: la que requiere el cliente. ×N: réplicas del '
-        'Deployment (k8s/apps/). Cada conector llega al <b>nombre de un Service</b> de Kubernetes, no a una IP (C2); c25 '
+        'Deployment (k8s/apps/). Cada conector llega al <b>nombre de un Service</b> de Kubernetes, no a una IP (CF2); c25 '
         'usa el Service headless agr-gateway-or-headless para repartir petición por petición (R1). c22–c24 y c28 viajan '
         'con TLS hasta agr-proxy-rp. Todos los componentes consultan a CoreDNS (c27); por claridad solo se dibujan el '
         'proxy y el gateway. Las flechas AMQP apuntan al broker. Las NetworkPolicies (S3) solo permiten los conectores '
@@ -235,25 +233,25 @@ def vista_cc():
     # componentes
     v.box(120, 250, 1340, 100, "rp", "component-17", "agr-proxy-rp ×2",
           "Nginx (Alpine 3.22) · TLS 1.2/1.3 en :443 · :80 solo redirige · least_conn entre las réplicas del gateway (R1)",
-          "una réplica por nodo (Hot Spare, C1) · Service LoadBalancer :443 · :80")
-    v.box(470, 480, 410, 100, "fr", "component-1", "agr-web-fr ×2", "TypeScript · Next.js (SSR)", "Hot Spare (C1)")
-    v.box(960, 480, 290, 100, "io", "component-19", "agr-interop-io ×2", "Python · FastAPI · OpenAPI 3.1 (I1)",
+          "una réplica por nodo (Hot Spare, CF1) · Service LoadBalancer :443 · :80")
+    v.box(470, 480, 410, 100, "fr", "component-1", "agr-web-fr ×2", "TypeScript · Next.js (SSR)", "Hot Spare (CF1)")
+    v.box(960, 480, 290, 100, "io", "component-19", "agr-interop-io ×2", "Python · FastAPI · OpenAPI 3.1 (IO1)",
           "adaptador REST · JSON o CSV", new=True)
-    v.box(1272, 480, 208, 100, "k8", "component-18", "CoreDNS", "kube-system · :53", "Service Discovery (C2)", new=True)
+    v.box(1272, 480, 208, 100, "k8", "component-18", "CoreDNS", "kube-system · :53", "Service Discovery (CF2)", new=True)
     v.divs[-1] = v.divs[-1].replace("padding:4px 30px", "padding:4px 4px 4px 34px")
     v.box(1500, 480, 300, 100, "fr", "component-2", "agr-admin-fr", "Go · Cobra (CLI)", "pod bajo demanda (kubectl run)",
           dashed=True)
     v.box(70, 750, 1780, 100, "or", "component-3", "agr-gateway-or ×2",
-          "TypeScript · Node.js 22 · API Gateway / BFF · saga del voto · circuit breaker por servicio y reintento de lecturas (C4)",
-          "Hot Spare (C1) · el proxy lo encuentra por el Service headless agr-gateway-or-headless (R1)")
+          "TypeScript · Node.js 22 · API Gateway / BFF · saga del voto · circuit breaker por servicio y reintento de lecturas (CF4)",
+          "Hot Spare (CF1) · el proxy lo encuentra por el Service headless agr-gateway-or-headless (R1)")
     logic = [
-        (70, 230, "component-4", "agr-auth-lo ×2", "Java 21 · Spring · S4", "Hot Spare (C1)"),
-        (326, 230, "component-5", "agr-voter-lo ×2", "Java 21 · Spring Boot", "Hot Spare (C1)"),
+        (70, 230, "component-4", "agr-auth-lo ×2", "Java 21 · Spring · S4", "Hot Spare (CF1)"),
+        (326, 230, "component-5", "agr-voter-lo ×2", "Java 21 · Spring Boot", "Hot Spare (CF1)"),
         (582, 420, "component-6", "agr-election-lo ×3", "Python · FastAPI · Strawberry · Cache-Aside (R2)",
          "réplicas tras su Service (R1)"),
-        (1028, 230, "component-7", "agr-vote-lo ×2", "Go · outbox", "Hot Spare (C1)"),
+        (1028, 230, "component-7", "agr-vote-lo ×2", "Go · outbox", "Hot Spare (CF1)"),
         (1284, 260, "component-8", "agr-results-lo ×1", "Rust · axum", "Recreate · un consumidor"),
-        (1570, 260, "component-9", "agr-audit-lo ×1", "C# · .NET 10 · HMAC (S5)", "Cold Spare (C1) · Recreate"),
+        (1570, 260, "component-9", "agr-audit-lo ×1", "C# · .NET 10 · HMAC (S5)", "Cold Spare (CF1) · Recreate"),
     ]
     for x, w, n, name, tech, sub in logic:
         v.box(x, 1080, w, 100, "lo", n, name, tech, sub)
@@ -482,7 +480,7 @@ def vista_despliegue():
         # componente (elemento de software) en la columna del centro
         f, c = K[kind]
         cy = y + rh / 2 - 4
-        tag = '<div style="position:absolute;right:6px;top:-9px"><span class="tag">NUEVO</span></div>' if key in NEW_P4 else ""
+        tag = ""
         ctl = {"agr-admin-fr": "pod bajo demanda"}.get(key, "")
         reps = sum(len(pods.get(key, {}).get(n, [])) for n in NX)
         if not ctl and reps:
@@ -554,7 +552,7 @@ def vista_despliegue():
         f'(flannel VXLAN entre los dos equipos, red Wi-Fi 192.168.100.0/24; pods 10.42.0.0/24 en agora-control y 10.42.1.0/24 en '
         f'agora-worker) · <b style="color:{C_HTTP}">Services</b>: LoadBalancer agr-proxy-rp (443, 80) · ClusterIP de cada componente '
         f'sin estado · headless agr-gateway-or-headless (R1) y de cada base. Los contenedores se llaman por el nombre del Service '
-        f'(CoreDNS, C2), sin importar en qué nodo quedó cada pod.<br><b style="color:#b3261e">Segmentación de red (S3)</b>: la red '
+        f'(CoreDNS, CF2), sin importar en qué nodo quedó cada pod.<br><b style="color:#b3261e">Segmentación de red (S3)</b>: la red '
         f'de pods es plana, así que las zonas las imponen 22 NetworkPolicies de k8s/policies/: <b>default-deny</b> de entrada y '
         f'salida para todo el namespace agora, <b>allow-dns</b> hacia CoreDNS y una política por componente (selector app=…) que '
         f'abre cada flujo F1–F25 en la salida del origen y en la entrada del destino. Se aplican en cada pod, sin importar el '
@@ -573,10 +571,10 @@ def vista_despliegue():
         f'<div class="it"><svg width="46" height="12"><line x1="0" y1="6" x2="36" y2="6" stroke="{green}" stroke-width="1.8" stroke-dasharray="5 4"/>'
         f'<path d="M34,1 L44,6 L34,11 z" fill="{green}"/></svg>deployed_in: el componente corre en ese contenedor</div>'
         '<div class="it"><div class="sw" style="border:1.6px dashed #b3261e;background:#fff6f5"></div>Zona de red (S3): NetworkPolicies</div>'
-        '<div class="it"><span class="tag">NUEVO</span>Nuevo en el P4</div></div>'
+        '</div>'
         f'<div class="note">Elementos de software (centro): los componentes de la vista C&C, con el color de su nivel. Fuente: '
         f'kubectl get pods -o json del clúster en funcionamiento ({fecha}, p4/diagramas/pods_*.json) y k8s/. Los pods sin estado '
-        f'no tienen nodo fijo: el planificador los reparte y, si un nodo cae, los vuelve a crear en el otro (C3). Imágenes: '
+        f'no tienen nodo fijo: el planificador los reparte y, si un nodo cae, los vuelve a crear en el otro (CF3). Imágenes: '
         f'ghcr.io/cam152/arquisoft/&lt;componente&gt;, etiqueta p4-maicol en esta corrida.</div></div>')
     body = v.html(W, H) + legend
     render("p4_despliegue", page(W, body, css), W, H + 260)
@@ -594,12 +592,12 @@ def tier(code, name, kind, zone, inner, side="left"):
 
 def style_box(kind, title, comp, layers, new=False, flex=1):
     f, c = K[kind]
-    tag = ' <span class="tag" style="background:#fff;color:%s">NUEVO EN EL P4</span>' % c if new else ""
+    tag = ""
     cells = []
     for i, (t, mods, nw) in enumerate(layers):
         if i:
             cells.append(f'<div class="arr" style="color:{c}">- -›</div>')
-        mark = f' style="border-color:{NEW};box-shadow:inset 0 0 0 1.5px {NEW}"' if nw else f' style="border-color:{c}"'
+        mark = f' style="border-color:{c}"'
         cells.append(f'<div class="cell"{mark}><div class="ct">{t}</div><div class="cm">{mods}</div></div>')
     return (f'<div class="sbox" style="border-color:{c};flex:{flex}"><div class="sh" style="background:{c}">'
             f'<div>{title}{tag}</div><div class="sc">{comp}</div></div><div class="cells">{"".join(cells)}</div></div>')
@@ -658,10 +656,10 @@ def vista_capas():
                   ("Comandos", "internal/commands/", False), ("Cliente HTTP", "internal/client/", False)], flex=0.9)
               + "</div>")
     t2 = tier("T2", "Orquestación", "or", "salen F5–F10 → servicios de lógica",
-              style_box("or", "Layered · API Gateway / BFF · sin estado (Hot Spare, C1)", "agr-gateway-or ×2", [
+              style_box("or", "Layered · API Gateway / BFF · sin estado (Hot Spare, CF1)", "agr-gateway-or ×2", [
                   ("Entrada", "server.ts · app.ts<br>routes/ · middleware/", False),
                   ("Aplicación", "saga/vote.ts<br>compose/results.ts · sse/", False),
-                  ("Integración", "clients/ · upstream.ts<br>resilience/breaker.ts (C4)", True),
+                  ("Integración", "clients/ · upstream.ts<br>resilience/breaker.ts (CF4)", True),
               ]))
     t3 = tier("T3", "Lógica", "lo", "cada servicio sale solo a su base (F11–F16), al broker (F17–F19) y a la caché (F25)",
               style_box("lo", "Layered · Controller → Service → Repository", "agr-auth-lo ×2 · agr-voter-lo ×2 · agr-election-lo ×3", [
@@ -681,8 +679,8 @@ def vista_capas():
     f_as, c_as = K["as"]
     f_db, c_db = K["db"]
     cyls = "".join(
-        f'<div class="cy"{" style=%sborder-color:%s%s" % (chr(34), NEW, chr(34)) if n else ""}>{name}'
-        f'{" <span class=tag>NUEVO</span>" if n else ""}<small>{tech}</small></div>'
+        f'<div class="cy">{name}'
+        f'<small>{tech}</small></div>'
         for name, tech, n in [("agr-auth-db", "PostgreSQL", False), ("agr-voters-db", "PostgreSQL", False),
                               ("agr-elections-db", "PostgreSQL", False), ("agr-cache-db", "Redis · sin disco (R2)", True),
                               ("agr-votes-db", "MongoDB", False), ("agr-results-db", "Redis", False),
@@ -704,8 +702,8 @@ def vista_capas():
     side = (f'<div style="position:absolute;right:0;top:0;bottom:0;width:62px;background:{f8};border:2.2px solid {c8};'
             f'border-radius:12px;display:flex;align-items:center;justify-content:center">'
             f'<div style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:14.5px;font-weight:700;color:{c8};'
-            f'white-space:nowrap">PLATAFORMA k3s (transversal) · CoreDNS (C2) · Services y kube-proxy (R1) · '
-            f'NetworkPolicies (S3) · probes y reemplazo de pods (C1, C3) <span class="tag">NUEVO EN EL P4</span></div></div>')
+            f'white-space:nowrap">PLATAFORMA k3s (transversal) · CoreDNS (CF2) · Services y kube-proxy (R1) · '
+            f'NetworkPolicies (S3) · probes y reemplazo de pods (CF1, CF3)</div></div>')
     body = (f'<div style="padding:10px 20px"><div style="position:relative;padding-right:84px">{side}'
             + t0 + use(560, "/ → agr-web-fr · /interop/ → agr-interop-io · /api/ → agr-gateway-or (excepción acotada, como en el P3)")
             + t1 + use(760) + t2 + use(760) + t3
@@ -715,8 +713,7 @@ def vista_capas():
             f'<div class="row"><div class="it"><div class="sw" style="background:#e0f2e6;border-color:#2e8b57;border-left:10px solid #2e8b57"></div>'
             f'Nivel (tier): franja con su código</div><div class="it"><div class="sw" style="border-color:#2e8b57"></div>'
             f'Estilo interno de los componentes</div><div class="it"><div class="sw" style="border-color:#2e8b57;width:44px"></div>'
-            f'Capa interna (con sus módulos)</div><div class="it"><div class="sw" style="border-color:{NEW};box-shadow:inset 0 0 0 1.5px {NEW}"></div>'
-            f'Capa interna que cambia en el P4</div><div class="it"><span style="color:#2e8b57;font-weight:700">- -›</span>'
+            f'Capa interna (con sus módulos)</div><div class="it"><span style="color:#2e8b57;font-weight:700">- -›</span>'
             f'Usa a la capa interna siguiente</div></div>'
             f'<div class="note">allowed to use: cada nivel usa solo al inmediatamente inferior (T3 usa T4a y T4b). Excepción '
             f'acotada: T0 usa T1 (/ y /interop/) y T2 (/api/). Las NetworkPolicies (S3) hacen cumplir la regla en el clúster: '
@@ -800,7 +797,7 @@ def vista_descomposicion():
     """
 
     def fns(items):
-        cls = {0: "", 1: " n1", 2: " n2"}
+        cls = {0: "", 1: "", 2: ""}
         return '<div class="list">' + "".join(f'<div class="fn{cls[n]}">{escape(t)}</div>' for t, n in items) + "</div>"
 
     def head(title, comp, colors, extra=""):
@@ -810,10 +807,10 @@ def vista_descomposicion():
 
     def module(m):
         title, comp, new, items = m
-        colors = red if new else blue
+        colors = blue
         if isinstance(items[0][1], list):
             subs = "".join(
-                f'<div class="sub">{head(st, "", red if sn else purple)}{fns(si)}</div>' for st, si, sn in items)
+                f'<div class="sub">{head(st, "", purple)}{fns(si)}</div>' for st, si, sn in items)
             return f'<div class="mod" style="grid-column:span 2">{head(title, comp, colors)}<div class="subs">{subs}</div></div>'
         return f'<div class="mod">{head(title, comp, colors)}{fns(items)}</div>'
 
@@ -829,11 +826,8 @@ def vista_descomposicion():
             f'<div class="band" style="--l:{half};--r:{half}">{row2}</div>'
             f'<div class="legend" style="margin-top:30px"><div class="row">'
             f'<div class="it"><div class="sw" style="background:{blue[0]};border-color:{blue[1]}"></div>Módulo (componente)</div>'
-            f'<div class="it"><div class="sw" style="background:{red[0]};border-color:{red[1]}"></div>Módulo nuevo en el P4</div>'
             f'<div class="it"><div class="sw" style="background:{purple[0]};border-color:{purple[1]}"></div>Submódulo</div>'
             f'<div class="it"><div class="sw" style="border-color:#5b6573"></div>Funcionalidad</div>'
-            f'<div class="it"><div class="sw" style="background:{red[0]};border-color:{red[1]}"></div>Funcionalidad nueva en el P4</div>'
-            f'<div class="it"><div class="sw" style="background:#fff7e0;border-color:#c98a00"></div>Funcionalidad modificada en el P4</div>'
             f'<div class="it"><svg width="44" height="10"><line x1="0" y1="5" x2="44" y2="5" stroke="#1d2433" stroke-width="2.4"/></svg>'
             f'is part of (es parte de)</div></div></div></div>')
     script = """<script>

@@ -82,11 +82,72 @@ réplica del proxy. El contrato usa estándares de la web, no uno del dominio el
 Medido el 2026-12-11 en un clúster k3d de 3 nodos (k3s v1.31.5), con las 21 NetworkPolicies aplicadas y dos réplicas
 del adaptador. Comando: `bash p4/io1/verificar-io1.sh` (evidencia en `p4/io1/evidencia_io1.txt`).
 
-- **Figura 11.** Un sistema externo consume la API usando solo el contrato (`p4/io1/sistema_externo.py`). Archivo:
-  `p4/io1/E-IO1_sistema_externo.png`.
-- **Figura 12.** Schemathesis contra la API viva. Archivo: `p4/io1/E-IO1_schemathesis.png`.
-- **Figura 13.** Respuesta del sistema externo con `agr-results-lo` caído y recuperación. Archivo:
-  `p4/io1/E-IO1_falla.png`.
+```text
+== 1. Un sistema externo consume la API usando solo el contrato ==
+Sistema externo -> https://localhost:9443/interop/v1
+  OK  C1  Contrato OpenAPI publicado por AGORA  HTTP 200, OpenAPI 3.1.0 · AGORA · API de result…
+  OK  C2  GET /elections (JSON)  HTTP 200, 3 elecciones, cumple ElectionList
+  OK  C3  Cache-Control: no-store  no-store
+  OK  C4  GET /elections/1  3 candidatos, cumple Election
+  OK  C5  GET /elections/1/results (JSON)  active, final=False, 1 votos, cumple ElectionResults
+  OK  C6  GET /elections/1/results (CSV, Accept: text/csv)  3 filas, 1 votos, igual al JSON
+         1. Ana Torres 1 (100.00 %) · 2. Luis Herrera 0 (0.00 %) · 3. Camila Duarte 0 (0.00 %)
+  OK  C4  GET /elections/2  2 candidatos, cumple Election
+  OK  C5  GET /elections/2/results (JSON)  draft, final=False, 0 votos, cumple ElectionResults
+  OK  C6  GET /elections/2/results (CSV, Accept: text/csv)  2 filas, 0 votos, igual al JSON
+         1. Horario diurno 0 (0.00 %) · 2. Horario nocturno 0 (0.00 %)
+  OK  C4  GET /elections/3  2 candidatos, cumple Election
+  OK  C5  GET /elections/3/results (JSON)  closed, final=True, 0 votos, cumple ElectionResults
+  OK  C6  GET /elections/3/results (CSV, Accept: text/csv)  2 filas, 0 votos, igual al JSON
+         1. Equipo A 0 (0.00 %) · 2. Equipo B 0 (0.00 %)
+  OK  E1  Sin llave -> 401  HTTP 401, application/problem+json, cumple Problem
+  OK  E2  Llave revocada o falsa -> 401  HTTP 401, application/problem+json, cumple Problem
+  OK  E3  Elección inexistente -> 404  HTTP 404, application/problem+json, cumple Problem
+  OK  E4  Formato no soportado (Accept: application/xml) -> 406  HTTP 406, application/problem+…
+  OK  E5  Parámetro inválido (?format=xml) -> 400  HTTP 400, application/problem+json, cumple P…
+Fallas: 0
+```
+
+**Figura 11.** Un sistema externo consume la API usando solo el contrato (`p4/io1/sistema_externo.py`).
+
+```text
+== 2. Schemathesis: pruebas generadas a partir del contrato ==
+=================================== SUMMARY ====================================
+API Operations:
+  Selected: 3/3
+  Tested: 3
+Test Phases:
+  ⏭  Examples
+  ✅ Coverage
+  ✅ Fuzzing
+  ✅ Stateful
+Test cases:
+  304 generated, 304 passed
+Seed: 233041394445286949612299620265282753659
+========================== No issues found in 41.00s ===========================
+```
+
+**Figura 12.** Schemathesis contra la API viva.
+
+```text
+== 3. AGORA falla: el sistema externo recibe 503 RFC 9457 con Retry-After ==
+  Con todo arriba:  HTTP 200 en 0.073984 s
+  Sin agr-results-lo, #1:  HTTP 503 en 0.471955 s · Retry-After 5 · {"type":"urn:agora:interop:…
+  Sin agr-results-lo, #2:  HTTP 503 en 2.468787 s · Retry-After 5 · {"type":"urn:agora:interop:…
+  Sin agr-results-lo, #3:  HTTP 503 en 3.600912 s · Retry-After 10 · {"type":"urn:agora:interop…
+  Sin agr-results-lo, #4:  HTTP 503 en 0.106927 s · Retry-After 10 · {"type":"urn:agora:interop…
+  Sin agr-results-lo, #5:  HTTP 503 en 0.101123 s · Retry-After 9 · {"type":"urn:agora:interop:…
+  Sin agr-results-lo, #6:  HTTP 503 en 0.117165 s · Retry-After 9 · {"type":"urn:agora:interop:…
+  Sin agr-results-lo, #7:  HTTP 503 en 0.094229 s · Retry-After 8 · {"type":"urn:agora:interop:…
+  Sin agr-results-lo, #8:  HTTP 503 en 0.096936 s · Retry-After 8 · {"type":"urn:agora:interop:…
+  agr-results-lo de vuelta:  HTTP 200 a los 11 s de pedir la réplica (sin reiniciar nada más)
+
+Fallas: 0
+```
+
+**Figura 13.** Respuesta del sistema externo con `agr-results-lo` caído y recuperación. Las tres figuras son la
+salida de `bash p4/io1/verificar-io1.sh`, guardada en `p4/io1/evidencia_io1.txt` (espacios de relleno acortados y
+líneas largas recortadas con «…»).
 
 | Prueba | Esperado | Obtenido | ¿Cumple? |
 |---|---|---|:-:|

@@ -66,7 +66,7 @@ servicio responde cada uno.
   Service headless `agr-gateway-or-headless` (`k8s/apps/agr-proxy-rp.yaml`). Ese Service no tiene IP virtual: CoreDNS
   devuelve la IP de cada pod listo del gateway, y Nginx la vuelve a consultar cada 5 s (`resolver ... valid=5s`). Para
   los demás servicios el reparto lo hace `kube-proxy` en capa 4, por conexión y al azar, a través de sus Services
-  `ClusterIP` (C2).
+  `ClusterIP` (CF2).
 
 La configuración salió de comparar tres opciones:
 
