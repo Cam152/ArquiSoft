@@ -60,7 +60,7 @@ Cada componente pasa a un objeto de Kubernetes. Cuántas réplicas tiene depende
 | `agr-vote-lo` | Deployment + Service | 2 · **Hot Spare** | Si dos réplicas publican el mismo evento, resultados y auditoría lo ignoran (`event_id`) |
 | `agr-results-lo` | Deployment + Service | 1 | Los resultados en vivo se reparten en memoria (`hub.rs`): con dos réplicas, cada navegador vería solo la mitad de los votos. Replicarlo exige repartir los eventos por Redis Pub/Sub |
 | `agr-audit-lo` | Deployment + Service | 1 · **Cold Spare** | La cadena de S5 necesita un solo escritor; si cae, Kubernetes lo vuelve a crear |
-| Seis bases y `agr-broker-as` | StatefulSet + volumen | 1 | Replicar PostgreSQL, MongoDB o RabbitMQ queda fuera del alcance; se documenta como límite |
+| Seis bases y `agr-broker-as` | StatefulSet + volumen | 1 | Replicar PostgreSQL, MongoDB o RabbitMQ dentro del clúster queda fuera del alcance; se documenta como límite. Para los votos, CF3 demuestra aparte un clúster de datos: `agr-votes-db` como MongoDB *Replica Set* de 3 nodos ([`p4/cf3/`](p4/cf3/README.md)) |
 | `agr-admin-fr` | Pod bajo demanda (`kubectl run`) | — | Se ejecuta solo cuando el administrador lo usa |
 
 Condiciones que salen del Laboratorio 8:
@@ -89,7 +89,7 @@ Condiciones que salen del Laboratorio 8:
 |---|---|---|---|
 | CF1 | **Replication** (Hot y Cold Spare) | Réplicas según la tabla anterior, `podAntiAffinity` para repartirlas entre nodos y `readinessProbe`/`livenessProbe` a partir de los healthchecks actuales | Con k6 corriendo, se borra un pod del gateway o de `agr-election-lo`: tasa de error durante la falla y tiempo de reemplazo. Se contrasta con `agr-audit-lo` (Cold Spare) |
 | CF2 | **Service Discovery** | Un Service por componente; los servicios se llaman por nombre (`http://agr-auth-lo:8081`), resuelto por CoreDNS | Se reemplazan pods y se escalan réplicas: cambian las IP (`kubectl get endpoints`), pero los nombres no y el sistema sigue funcionando |
-| CF3 | **Cluster** | Clúster k3s de dos nodos con las réplicas repartidas entre ellos | Se apaga un nodo en plena votación: tiempo hasta recuperar todas las réplicas y votos perdidos (deben ser 0) |
+| CF3 | **Cluster** | Clúster k3s de dos nodos con las réplicas repartidas entre ellos y, para la persistencia de los votos, un clúster MongoDB *Replica Set* (`rs-agora`) de 3 nodos (1 `PRIMARY` + 2 `SECONDARY`) con *heartbeats*, elección por quórum y *write concern* `majority` (`p4/cf3/docker-compose.cf3.yml`) | Se detiene de golpe el `PRIMARY` (`mongo-node1`) en plena votación: tiempo hasta elegir un nuevo `PRIMARY` (≤ 12 s), escrituras durante la caída y resincronización al volver el nodo, con 0 votos perdidos |
 | CF4 | **Circuit Breaker + Retry** | En `agr-gateway-or`: tras varios fallos seguidos hacia un servicio, el circuito se abre y el gateway responde 503 de inmediato en lugar de esperar el tiempo máximo; después de un tiempo prueba de nuevo (semiabierto). Reintento con espera creciente solo en operaciones de lectura | Se detiene un servicio: latencia de las respuestas de error antes (espera el tiempo máximo) y después (respuesta inmediata), y recuperación automática al volver el servicio |
 
 **Interoperabilidad**
@@ -119,7 +119,7 @@ evidencias y su parte del documento:
 | Integrante | Tarea | Qué entrega | Sección del documento |
 |---|---|---|---|
 | David | CF4 · Circuit Breaker + Retry | Circuit breaker y reintentos en `agr-gateway-or` (`src/clients/upstream.ts`) con sus pruebas unitarias; funciona igual en Docker Compose y en k3s. Evidencias en `p4/cf4/`: un servicio detenido, respuesta inmediata con el circuito abierto y recuperación al volver el servicio | CF4 |
-| Esteban | CF3 · Cluster e infraestructura | Clúster k3s de dos nodos con la red entre pods funcionando; carpeta `k8s/` base (namespace, ConfigMaps, Secrets, StatefulSets de bases y broker) y guía de despliegue. Evidencias en `p4/cf3/`: caída de un nodo con carga | CF3, estructura de despliegue, equipo y sistema, consolidación y exportación a PDF |
+| Esteban | CF3 · Cluster e infraestructura | Clúster k3s de dos nodos con la red entre pods funcionando; carpeta `k8s/` base (namespace, ConfigMaps, Secrets, StatefulSets de bases y broker); clúster MongoDB *Replica Set* de 3 nodos para los votos (`p4/cf3/docker-compose.cf3.yml`). Evidencias en `p4/cf3/`: nodos del clúster, caída del `PRIMARY`, escritura durante la caída y recuperación sin pérdida | CF3, estructura de despliegue, equipo y sistema, consolidación y exportación a PDF |
 | Miguel | CF1 · Replication y CF2 · Service Discovery | Imágenes de todos los componentes propios en GHCR desde CI; réplicas, `podAntiAffinity` y probes en los Deployments. Evidencias en `p4/cf1/` y `p4/cf2/` | CF1, CF2 y estructura C&C |
 | Cristian | Seguridad en el borde y RD1 · Load Balancer | Proxy en k3s: Service `LoadBalancer`, Service *headless* del gateway, Secret TLS, `resolver` del clúster y `externalTrafficPolicy`. Verificación de S1, S2 y S4 en `p4/seguridad/` | S1, S2 y S4 en Kubernetes, RD1 (patrón) |
 | Maicol | Pruebas de rendimiento y RD2 · Cache-Aside | k6 contra el clúster para RD1 y RD2; Cache-Aside en `agr-election-lo` con `agr-cache-db`. Resultados y gráficas en `p4/perf/` y evidencias en `p4/evidencias/rendimiento/` | RD1 (pruebas y análisis), RD2 y estructura por capas |
@@ -138,7 +138,8 @@ evidencias y su parte del documento:
 | R2 · Cache-Aside (RD2) | Rama `p4-maicol`. `agr-election-lo/app/cache.py`: Redis `agr-cache-db`, TTL 5 s, invalidación al crear, editar, abrir o cerrar, `CACHE_ENABLED` sin reconstruir y `X-Cache: HIT/MISS/BYPASS`; falla abierta si Redis cae. Pruebas 20/20 (8 nuevas). En k3d: HIT entre réplicas, invalidación con la CLI, apagado sin reconstruir, 200 con la caché caída y F25 bloqueando a los demás pods. `agr-election-lo` pasa a 3 réplicas | [`p4/evidencias/integracion_k3d/`](p4/evidencias/integracion_k3d/) |
 | Pruebas de rendimiento (línea base, R1 y R2) | Rama `p4-maicol`. `p4/perf/`: k6 del P3 adaptado al clúster, `run-all.sh` con la tabla del PLAN_P4 §6, `r5-steady.js` para C1, C3 y C4, gráficas y `RESUMEN.md`. **Pendiente la corrida oficial en el clúster de dos equipos** | [`p4/perf/`](p4/perf/README.md) |
 | Artefacto | Rama `p4-maicol`. Secciones en `p4/secciones/` con el índice del PLAN_P4 §4.2; `artifacts/build_p4.py` genera `artifacts/p4_1b.md` y `p4_1b.pdf` (`--check` lista lo pendiente) | [`artifacts/build_p4.py`](artifacts/build_p4.py) |
-| RD1, CF3, S1, S2 y S4 en k3s | En desarrollo | — |
+| CF3 · Cluster | En `main`. Clúster k3s de dos nodos (`agora-control` y `agora-worker`) en `Ready`, StatefulSets con PVC `Bound` y comunicación entre pods de nodos distintos. Clúster MongoDB *Replica Set* `rs-agora` de 3 nodos en una topología aparte con Docker Compose (`p4/cf3/docker-compose.cf3.yml`): al detener `mongo-node1` (`PRIMARY`), `mongo-node2` ya era `PRIMARY` a los 12 s, aceptó una escritura de prueba durante la caída y `mongo-node1` volvió como `SECONDARY` con los 2 documentos de prueba (0 perdidos). Las escrituras se hacen con `mongosh` directo a la base, no por el flujo de voto de AGORA | [`p4/cf3/`](p4/cf3/README.md) |
+| RD1, S1, S2 y S4 en k3s | En desarrollo | — |
 
 ### Forma de trabajo
 
@@ -226,7 +227,7 @@ lógica, `-as` asincronía y `-db` datos. El nombre es el mismo de la carpeta y 
 | `agr-auth-db` | PostgreSQL 16 | 5432 | Esteban | Votantes, claves e intentos fallidos |
 | `agr-voters-db` | PostgreSQL 16 | 5432 | Camilo | Participaciones (`ballots_cast`) |
 | `agr-elections-db` | PostgreSQL 16 | 5432 | David | Elecciones y candidatos |
-| `agr-votes-db` | MongoDB 7 | 27017 | Maicol | Votos anónimos |
+| `agr-votes-db` | MongoDB 7 (*Replica Set* de 3 nodos en CF3) | 27017 | Maicol, Esteban (CF3) | Votos anónimos |
 | `agr-results-db` | Redis 7 | 6379 | Miguel | Conteos |
 | `agr-audit-db` | MongoDB 7 | 27017 | Camilo | Eventos de auditoría |
 
