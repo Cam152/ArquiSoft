@@ -1,0 +1,70 @@
+============================================================
+ VERIFICACIÓN CF3 - PATRÓN DE CLÚSTER (MONGODB REPLICA SET)
+============================================================
+
+[1] Estado inicial del clúster (1 PRIMARY + 2 SECONDARY):
+[
+  { name: 'mongo-node1:27017', stateStr: 'PRIMARY', health: 1 },
+  { name: 'mongo-node2:27017', stateStr: 'SECONDARY', health: 1 },
+  { name: 'mongo-node3:27017', stateStr: 'SECONDARY', health: 1 }
+]
+
+[2] Insertando voto de prueba en el nodo PRIMARY...
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b1f649bbe963f72eb29f468')
+}
+
+[3] Verificando replicación de estado en SECONDARY (mongo-node2):
+[
+  {
+    electionId: 'eleccion-2026',
+    voterHash: 'hash-votante-001',
+    candidate: 'Opcion A',
+    timestamp: ISODate('2026-12-14T03:38:03.070Z')
+  }
+]
+
+[4] SIMULANDO FALLO: Deteniendo nodo PRIMARY (agr-mongo-node1)...
+agr-mongo-node1
+Esperando 12 segundos para detección por heartbeat y elección de nuevo PRIMARY...
+
+[5] Estado del clúster tras la caída del PRIMARY (Failover automático):
+[
+  {
+    name: 'mongo-node1:27017',
+    stateStr: '(not reachable/healthy)',
+    health: 0
+  },
+  { name: 'mongo-node2:27017', stateStr: 'PRIMARY', health: 1 },
+  { name: 'mongo-node3:27017', stateStr: 'SECONDARY', health: 1 }
+]
+
+[6] Escribiendo nuevo voto mientras node1 está caído (Continuidad de servicio):
+{
+  acknowledged: true,
+  insertedId: ObjectId('6b1f64b0eb9af1dc21449b19')
+}
+
+[7] RECUPERACIÓN: Reiniciando agr-mongo-node1 y verificando resincronización...
+agr-mongo-node1
+
+[8] Datos totales en mongo-node1 tras reincorporarse al clúster:
+[
+  {
+    electionId: 'eleccion-2026',
+    voterHash: 'hash-votante-001',
+    candidate: 'Opcion A',
+    timestamp: ISODate('2026-12-14T03:38:03.070Z')
+  },
+  {
+    electionId: 'eleccion-2026',
+    voterHash: 'hash-votante-002',
+    candidate: 'Opcion B',
+    timestamp: ISODate('2026-12-14T03:38:24.134Z')
+  }
+]
+
+============================================================
+ PRUEBA CF3 COMPLETADA EXITOSAMENTE
+============================================================

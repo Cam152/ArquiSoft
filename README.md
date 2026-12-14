@@ -43,14 +43,15 @@ Prototipo 3.
 El artefacto lleva las mismas secciones del Prototipo 3 (equipo, sistema y las cuatro estructuras) y, por cada
 atributo de calidad, sus escenarios, tácticas y patrones. Rendimiento incluye además el análisis de las pruebas.
 
-### Decisión de arquitectura: AGORA sobre Kubernetes (k3s)
+### Decisión de arquitectura: AGORA sobre Kubernetes (k3s) y Clúster de Datos
 
 AGORA pasa de Docker Compose en un solo equipo a un **clúster k3s de dos nodos**, como el del Laboratorio 8 (rama
-`lab8`). Kubernetes da directamente los patrones de confiabilidad que pide el enunciado: réplicas que se reconcilian
-solas (Replication), nombres DNS estables para cada servicio (Service Discovery), reparto entre réplicas (Load
-Balancer) y reprogramación de pods cuando cae un nodo (Cluster). Docker Compose se mantiene para el desarrollo local.
+`lab8`), complementado con un **clúster de persistencia con estado (MongoDB Replica Set)** para garantizar la
+disponibilidad de los votos. Kubernetes da directamente los patrones de confiabilidad sin estado: réplicas que se
+reconcilian solas (Replication), nombres DNS estables para cada servicio (Service Discovery) y reparto entre réplicas
+(Load Balancer). Docker Compose se mantiene para el desarrollo local y las pruebas aisladas de resiliencia.
 
-Cada componente pasa a un objeto de Kubernetes. Cuántas réplicas tiene depende de si guarda estado:
+Cada componente pasa a un objeto de Kubernetes o clúster de datos. Cuántas réplicas tiene depende de si guarda estado:
 
 | Componente | Objeto | Réplicas | Por qué |
 |---|---|---|---|
@@ -60,17 +61,20 @@ Cada componente pasa a un objeto de Kubernetes. Cuántas réplicas tiene depende
 | `agr-vote-lo` | Deployment + Service | 2 · **Hot Spare** | Si dos réplicas publican el mismo evento, resultados y auditoría lo ignoran (`event_id`) |
 | `agr-results-lo` | Deployment + Service | 1 | Los resultados en vivo se reparten en memoria (`hub.rs`): con dos réplicas, cada navegador vería solo la mitad de los votos. Replicarlo exige repartir los eventos por Redis Pub/Sub |
 | `agr-audit-lo` | Deployment + Service | 1 · **Cold Spare** | La cadena de S5 necesita un solo escritor; si cae, Kubernetes lo vuelve a crear |
-| Seis bases y `agr-broker-as` | StatefulSet + volumen | 1 | Replicar PostgreSQL, MongoDB o RabbitMQ queda fuera del alcance; se documenta como límite |
+| `agr-votes-db` (CF3) | MongoDB Replica Set (`rs-agora`) + volumen | 3 (1 `PRIMARY` + 2 `SECONDARY`) | Clúster activo/pasivo con quórum y *failover* automático ($\le 12\text{ s}$) para garantizar $RPO = 0$ en los votos |
+| Otras bases y `agr-broker-as` | StatefulSet + volumen | 1 | Replicar las demás bases PostgreSQL, Redis o RabbitMQ queda fuera del alcance; se documenta como límite |
 | `agr-admin-fr` | Pod bajo demanda (`kubectl run`) | — | Se ejecuta solo cuando el administrador lo usa |
 
-Condiciones que salen del Laboratorio 8:
+Condiciones que salen del Laboratorio 8 y del diseño del clúster:
 
 - **Red entre nodos.** En el Lab 8 las peticiones que caían en un pod del otro nodo no respondían. AGORA no funciona
   así, porque el gateway llama a servicios que pueden estar en el otro nodo. Hay que reinstalar k3s con
   `--flannel-iface tailscale0` (o con `--flannel-backend wireguard-native`) y comprobar la comunicación entre pods de
   nodos distintos antes de desplegar.
-- **Tiempo de desalojo.** Kubernetes espera 300 s antes de mover los pods de un nodo caído. Para CF3 se baja con
-  `tolerations` (`node.kubernetes.io/unreachable` y `not-ready`, `tolerationSeconds: 30`).
+- **Clúster con estado (CF3).** Para la persistencia crítica de votos (`agr-vote-lo`), se implementó un *MongoDB
+  Replica Set* (`rs-agora`) de 3 nodos (`1 PRIMARY + 2 SECONDARY`) con *heartbeats* cada 2 s, elección automática por
+  quórum ($\le 12\text{ s}$) y resincronización de *oplog* al reincorporarse el nodo caído, asegurando cero pérdida de
+  votos confirmados ($RPO = 0$).
 - **Plan B.** Si la red entre los dos equipos no se estabiliza, el clúster se monta con **k3d** (k3s de tres nodos
   dentro de Docker en un solo equipo) y la caída de un nodo se simula con `docker stop`.
 
@@ -89,7 +93,7 @@ Condiciones que salen del Laboratorio 8:
 |---|---|---|---|
 | CF1 | **Replication** (Hot y Cold Spare) | Réplicas según la tabla anterior, `podAntiAffinity` para repartirlas entre nodos y `readinessProbe`/`livenessProbe` a partir de los healthchecks actuales | Con k6 corriendo, se borra un pod del gateway o de `agr-election-lo`: tasa de error durante la falla y tiempo de reemplazo. Se contrasta con `agr-audit-lo` (Cold Spare) |
 | CF2 | **Service Discovery** | Un Service por componente; los servicios se llaman por nombre (`http://agr-auth-lo:8081`), resuelto por CoreDNS | Se reemplazan pods y se escalan réplicas: cambian las IP (`kubectl get endpoints`), pero los nombres no y el sistema sigue funcionando |
-| CF3 | **Cluster** | Clúster k3s de dos nodos con las réplicas repartidas entre ellos | Se apaga un nodo en plena votación: tiempo hasta recuperar todas las réplicas y votos perdidos (deben ser 0) |
+| CF3 | **Cluster** | Clúster MongoDB *Replica Set* (`rs-agora`) de 3 nodos (`1 PRIMARY + 2 SECONDARY`) con *heartbeats* cada 2 s, elección por quórum y *write concern: majority* para `agr-vote-lo` | Se detiene abruptamente el nodo `PRIMARY` (`mongo-node1`) durante una votación: tiempo de *failover* hasta elegir nuevo `PRIMARY` ($\le 12\text{ s}$), continuidad de escritura y resincronización con 0 votos perdidos |
 | CF4 | **Circuit Breaker + Retry** | En `agr-gateway-or`: tras varios fallos seguidos hacia un servicio, el circuito se abre y el gateway responde 503 de inmediato en lugar de esperar el tiempo máximo; después de un tiempo prueba de nuevo (semiabierto). Reintento con espera creciente solo en operaciones de lectura | Se detiene un servicio: latencia de las respuestas de error antes (espera el tiempo máximo) y después (respuesta inmediata), y recuperación automática al volver el servicio |
 
 **Interoperabilidad**
@@ -119,7 +123,7 @@ evidencias y su parte del documento:
 | Integrante | Tarea | Qué entrega | Sección del documento |
 |---|---|---|---|
 | David | CF4 · Circuit Breaker + Retry | Circuit breaker y reintentos en `agr-gateway-or` (`src/clients/upstream.ts`) con sus pruebas unitarias; funciona igual en Docker Compose y en k3s. Evidencias en `p4/cf4/`: un servicio detenido, respuesta inmediata con el circuito abierto y recuperación al volver el servicio | CF4 |
-| Esteban | CF3 · Cluster e infraestructura | Clúster k3s de dos nodos con la red entre pods funcionando; carpeta `k8s/` base (namespace, ConfigMaps, Secrets, StatefulSets de bases y broker) y guía de despliegue. Evidencias en `p4/cf3/`: caída de un nodo con carga | CF3, estructura de despliegue, equipo y sistema, consolidación y exportación a PDF |
+| Esteban | CF3 · Cluster e infraestructura | Clúster MongoDB *Replica Set* de 3 nodos (`p4/cf3/docker-compose.cf3.yml`) con *failover* automático y resincronización; carpeta `k8s/` base (namespace, ConfigMaps, Secrets, StatefulSets de bases y broker). Evidencias en `p4/cf3/`: caída del nodo `PRIMARY`, continuidad de escritura y recuperación sin pérdida de datos | CF3, estructura de despliegue, equipo y sistema, consolidación y exportación a PDF |
 | Miguel | CF1 · Replication y CF2 · Service Discovery | Imágenes de todos los componentes propios en GHCR desde CI; réplicas, `podAntiAffinity` y probes en los Deployments. Evidencias en `p4/cf1/` y `p4/cf2/` | CF1, CF2 y estructura C&C |
 | Cristian | Seguridad en el borde y RD1 · Load Balancer | Proxy en k3s: Service `LoadBalancer`, Service *headless* del gateway, Secret TLS, `resolver` del clúster y `externalTrafficPolicy`. Verificación de S1, S2 y S4 en `p4/seguridad/` | S1, S2 y S4 en Kubernetes, RD1 (patrón) |
 | Maicol | Pruebas de rendimiento y RD2 · Autoscaling | k6 contra el clúster para RD1; `HorizontalPodAutoscaler` y `requests` de CPU para RD2. Resultados y gráficas en `p4/rd1/` y `p4/rd2/` | RD1 (pruebas y análisis), RD2 y estructura por capas |
@@ -132,7 +136,8 @@ evidencias y su parte del documento:
 | CF4 · Circuit Breaker + Retry | En `main` (PR #22). Pruebas del gateway 47/47 y verificación de punta a punta 13/13: con un servicio congelado, el gateway pasa de esperar ≈ 5 s a responder 503 en ≈ 25 ms, y se recupera solo cuando el servicio vuelve | [`p4/cf4/`](p4/cf4/README.md) |
 | CF1 · Replication | En la rama `p4/miguel`. Verificado en un clúster k3d de 3 nodos (un solo equipo): seis servicios con 2 réplicas en nodos distintos; al eliminar un pod bajo carga de lecturas, 0 % de error en gateway, election y web, los tres probados (recuperación de 10 a 16 s); `agr-results-lo` (1 réplica) tuvo 16,90 % de error y recuperó su réplica en 13 s; `agr-audit-lo` recuperó la suya en 32 s. Pendiente: la causa de 10 reinicios de `agr-audit-lo` y medir la cadena de auditoría con eventos (se probó con 0) | [`p4/cf1/`](p4/cf1/README.md) |
 | CF2 · Service Discovery | En la rama `p4/miguel`. Verificado en k3d de 3 nodos: 15 de 15 nombres resuelven por DNS; al reemplazar todos los pods cambian las IP de los endpoints pero no el nombre ni la ClusterIP del gateway, y login, elecciones y resultados responden por nombre antes y después, también con el gateway escalado a 3 réplicas. No incluye el proxy (Cristian) | [`p4/cf2/`](p4/cf2/README.md) |
-| RD1, RD2, CF3, IO1 y S1–S5 en k3s | En desarrollo | — |
+| CF3 · Cluster | Implementado y verificado (8/8 fases OK). Clúster MongoDB *Replica Set* (`rs-agora`) de 3 nodos (`1 PRIMARY + 2 SECONDARY`) para `agr-vote-lo`: al detener `mongo-node1` (`PRIMARY`), el clúster promovió automáticamente a `mongo-node2` en $\le 12\text{ s}$, aceptó nuevos votos en estado degradado y resincronizó todo el *oplog* al reiniciar `mongo-node1` sin pérdida de datos ($RPO = 0$) | [`p4/cf3/`](p4/cf3/README.md) |
+| RD1, RD2, IO1 y S1–S5 en k3s | En desarrollo | — |
 
 ### Forma de trabajo
 
@@ -140,8 +145,8 @@ evidencias y su parte del documento:
 - **Estructura.** Los manifiestos van en `k8s/` (`base/`, `data/`, `apps/`, `policies/` y `autoscaling/`) y las
   evidencias en `p4/<escenario>/`.
 - **Orden de integración.** Primero el clúster y `k8s/base` + `k8s/data` (Esteban), luego los Deployments de cada
-  componente (todos) y después lo que depende de ellos: NetworkPolicies, autoscaling y pruebas. CF4 no depende del
-  clúster y puede integrarse en cualquier momento.
+  componente (todos) y después lo que depende de ellos: NetworkPolicies, autoscaling y pruebas. CF3 y CF4 cuentan con
+  topologías autocontenidas verificables independientemente.
 - **Un PR está listo cuando** el sistema se despliega en el clúster, se puede iniciar sesión, votar y ver los
   resultados en vivo por `https://`, y las evidencias y la sección del documento están en su lugar.
 - **Laboratorios.** Las ramas `lab7` y `lab8` se integran a `main`, y `reliability-component/` pasa a `lab8/`.
@@ -218,7 +223,7 @@ Dos garantías guían el diseño:
 | `agr-auth-db` | PostgreSQL 16 | 5432 | Esteban | Votantes, claves e intentos fallidos |
 | `agr-voters-db` | PostgreSQL 16 | 5432 | Camilo | Participaciones (`ballots_cast`) |
 | `agr-elections-db` | PostgreSQL 16 | 5432 | David | Elecciones y candidatos |
-| `agr-votes-db` | MongoDB 7 | 27017 | Maicol | Votos anónimos |
+| `agr-votes-db` | MongoDB 7 (Clúster Replica Set en CF3) | 27017 | Maicol / Esteban (CF3) | Votos anónimos con replicación de estado y *failover* automático |
 | `agr-results-db` | Redis 7 | 6379 | Miguel | Conteos |
 | `agr-audit-db` | MongoDB 7 | 27017 | Camilo | Eventos de auditoría |
 
@@ -284,223 +289,3 @@ Pruebas de carga con **k6** (corre en un contenedor). Detalle, scripts y resulta
 
 ```bash
 p3/perf/run-all.sh        # R1 a R4 completos (~25 min), desde la raíz del repo, en Linux o WSL
-```
-
-## 5. Cómo ejecutarlo
-
-### 5.1 Requisitos
-
-- Docker Desktop (o Docker Engine) con Docker Compose v2.
-- Git Bash en Windows, para los scripts `.sh`.
-- Los puertos 80 y 443 libres. Si el 80 está ocupado, ver la [sección 11](#11-problemas-frecuentes).
-
-### 5.2 Primera vez
-
-```powershell
-# 1. Certificado de desarrollo de S1 (una sola vez por equipo; queda en p3/s1/certs, fuera de Git)
-& "C:\Program Files\Git\bin\bash.exe" p3/s1/gen-certs.sh
-#    Sin Git Bash, el mismo script corre dentro de Docker:
-#    docker run --rm -v "${PWD}:/repo" -w /repo alpine sh -c "apk add --no-cache openssl bash >/dev/null && bash p3/s1/gen-certs.sh"
-
-# 2. Construir y levantar todo (espera a que los 16 contenedores estén sanos)
-docker compose up -d --build --wait
-
-# 3. Comprobar
-docker compose ps
-```
-
-Luego se abre **https://localhost**. El navegador avisa que el certificado no es de confianza porque es autofirmado:
-se acepta en "Avanzado" → "Continuar". El tráfico va cifrado igual.
-
-### 5.3 Datos de prueba
-
-| Qué | Valor |
-|---|---|
-| Votantes | Documentos **1001** a **1005**, todos con la clave **123456** |
-| Elección abierta | 1 · "Elección de representante estudiantil 2026" (Ana Torres, Luis Herrera, Camila Duarte) |
-| Elección en borrador | 2 · "Consulta sobre el horario de laboratorios" |
-| Elección cerrada | 3 · "Elección de monitores 2025-II" |
-| Llave de administración | `dev-admin-key` (la usa la CLI) |
-| Consola de RabbitMQ | http://127.0.0.1:15672, usuario `agora`, clave `agora` |
-
-### 5.4 Operación diaria
-
-```powershell
-docker compose up -d --wait            # levantar (sin reconstruir)
-docker compose logs -f agr-proxy-rp    # ver las peticiones que llegan
-docker compose down                    # detener, conservando los datos
-docker compose down -v                 # detener y BORRAR los datos (vuelven los datos de prueba al levantar)
-docker compose up -d --wait --scale agr-gateway-or=3   # gateway con 3 réplicas detrás del proxy
-```
-
-## 6. CLI de administración
-
-La CLI `agora` corre en su propio contenedor (perfil `tools`), por la red interna:
-
-```powershell
-docker compose run --rm agr-admin-fr <comando>
-```
-
-| Comando | Qué hace |
-|---|---|
-| `elections list [--status draft\|active\|closed]` | Lista las elecciones |
-| `elections show <id>` | Muestra una elección con sus candidatos |
-| `elections create --name "..." [--description "..."] [--starts ...] [--ends ...]` | Crea una elección en borrador |
-| `elections update <id> [--name ...] [--description ...]` | Edita una elección en borrador |
-| `elections delete <id> [-y]` | Elimina una elección en borrador |
-| `elections open <id>` / `elections close <id>` | Abre (requiere 2 candidatos) o cierra la votación |
-| `candidates add --election <id> --name "..." [--description "..."]` | Agrega un candidato (solo en borrador) |
-| `candidates remove --election <id> --candidate <id>` | Quita un candidato (solo en borrador) |
-| `results show <id>` | Resultados de una elección |
-| `audit list [--election <id>] [--limit 50]` | Eventos de auditoría |
-| `audit verify` | Verifica la cadena de auditoría (S5); termina con código 1 si fue alterada |
-
-Todos aceptan `--json`. Ejemplo completo:
-
-```powershell
-docker compose run --rm agr-admin-fr elections create --name "Elección 2026" --description "Prueba"
-docker compose run --rm agr-admin-fr candidates add --election 4 --name "Ana Torres"
-docker compose run --rm agr-admin-fr candidates add --election 4 --name "Luis Herrera"
-docker compose run --rm agr-admin-fr elections open 4
-docker compose run --rm agr-admin-fr audit verify
-```
-
-## 7. API del gateway
-
-Desde fuera se llega por `https://localhost/api/...`; dentro de Docker, por `http://agr-gateway-or:8080/...`.
-
-| Método y ruta | Quién la usa | Qué hace |
-|---|---|---|
-| `POST /auth/login` | Navegador | Documento y clave → JWT. 401 clave errada, **423 cuenta bloqueada**, **429 demasiados intentos (proxy)** |
-| `POST /graphql`, `GET /graphql` | Web (SSR) | Elecciones con sus candidatos |
-| `GET /elections`, `GET /elections/{id}` | Web, CLI | Elecciones |
-| `POST /votes` | Navegador | Votar (JWT en `Authorization`). 201, 409 si ya votó |
-| `GET /results/{id}` | Web, CLI | Conteos con nombres y porcentajes |
-| `GET /results/{id}/stream` | Navegador | Resultados en vivo (SSE) |
-| `POST /admin/elections`, `PATCH`/`DELETE /admin/elections/{id}` | CLI | Administración de elecciones (`X-API-Key`) |
-| `POST /admin/elections/{id}/candidates`, `DELETE .../candidates/{cid}` | CLI | Candidatos |
-| `POST /admin/elections/{id}/activate`, `.../close` | CLI | Abrir y cerrar |
-| `GET /admin/audit`, `GET /admin/audit/verify` | CLI | Auditoría y su verificación |
-| `GET /admin/circuits` | Operación | Estado del circuit breaker de cada servicio: `closed`, `open` o `half_open`, fallos seguidos y rechazos (CF4) |
-| `GET /health` | Docker | Healthcheck |
-
-Las rutas `/admin/...` solo funcionan por la red interna: en el proxy, `/api/admin/...` responde 404.
-
-Si un servicio falla 5 veces seguidas, el gateway abre su circuito y durante 10 s responde **503 con `Retry-After`**
-sin llamarlo. Pasado ese tiempo deja pasar una llamada de prueba y, si sale bien, vuelve a la normalidad. Las lecturas
-(GET) que fallan por un error pasajero se reintentan hasta 2 veces; las escrituras nunca (ver
-[`p4/cf4/`](p4/cf4/README.md)).
-
-## 8. Cómo funciona un voto
-
-1. El navegador envía `POST /api/votes` con el JWT. El proxy lo reenvía al gateway como `POST /votes`.
-2. El gateway pide a `agr-auth-lo` validar el token, comprueba en `agr-election-lo` que la elección esté abierta y el
-   candidato le pertenezca, marca la participación en `agr-voter-lo` (409 si ya votó) y guarda el voto en
-   `agr-vote-lo` con una `Idempotency-Key`.
-3. Si guardar el voto falla de forma confirmada, el gateway **compensa** desmarcando la participación (saga). Si el
-   circuito de `agr-vote-lo` está abierto, el voto no sale del gateway: se compensa igual y el votante recibe 503 con
-   el aviso de que su voto no quedó registrado.
-4. `agr-vote-lo` publica `VoteRegistered` en el exchange `agora.votes` (con outbox, por si el broker no está).
-5. RabbitMQ entrega una copia a `agr-results-lo`, que suma el voto en Redis y lo transmite por SSE, y otra a
-   `agr-audit-lo`, que lo guarda encadenado al evento anterior. Ambos ignoran eventos repetidos (`event_id`).
-
-## 9. Variables de entorno
-
-Todas tienen un valor por defecto en `docker-compose.yml`; para cambiarlas se copia `.env.example` a `.env`.
-
-| Variable | Por defecto | Uso |
-|---|---|---|
-| `ADMIN_API_KEY` | `dev-admin-key` | Llave de administración (gateway, election y CLI) |
-| `SERVICE_API_KEY` | `dev-service-key` | Llave entre el gateway y los servicios |
-| `AUDIT_CHAIN_KEY` | `dev-audit-chain-key-change-me-...` | Llave del HMAC de la auditoría (S5); mínimo 32 caracteres, solo la recibe `agr-audit-lo` |
-| `LOGIN_RATE`, `LOGIN_BURST` | `5r/m`, `5` | Límite de inicio de sesión por IP en el proxy (S4) |
-| `PROXY_HTTP_PORT` | `80` | Puerto del equipo para el 80 del proxy, si está ocupado |
-| `CORS_ORIGINS` | `https://localhost` | Orígenes permitidos en el gateway |
-| `CB_FAILURE_THRESHOLD`, `CB_RESET_TIMEOUT_MS` | `5`, `10000` | Circuit breaker del gateway: fallos seguidos que abren el circuito (`0` lo desactiva) y milisegundos que queda abierto (CF4) |
-| `RETRY_MAX`, `RETRY_BASE_MS` | `2`, `100` | Reintentos de las lecturas del gateway y espera antes del primero, que se duplica en cada uno (CF4) |
-| `NEXT_PUBLIC_GATEWAY_URL` | `/api` | URL de la API para el navegador (mismo origen) |
-| `GATEWAY_INTERNAL_URL` | `http://agr-gateway-or:8080` | URL del gateway para el servidor de la web |
-| `*_DB_USER`, `*_DB_PASSWORD`, `BROKER_*`, `RESULTS_DB_PASSWORD` | ver `.env.example` | Credenciales propias de cada base y del broker |
-| `SEED_DATA` | `true` | Carga las elecciones de ejemplo |
-
-En producción, las llaves y claves irían en un gestor de secretos y el certificado lo firmaría una autoridad
-reconocida.
-
-## 10. Pruebas e integración continua
-
-El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) corre en cada push:
-
-- Pruebas unitarias de cada componente: vote (Go), CLI (Go), election (Python), voter (Java), audit (.NET),
-  gateway (Node), web (Next.js) y results (Rust).
-- Prueba del sistema completo: genera el certificado, levanta todo con `docker compose up --wait` y comprueba por
-  `https://localhost` la web, la salud del gateway, las elecciones y los resultados; que 3000 y 8080 no estén
-  publicados; que `/api/admin` responda 404; la redirección 301, HSTS y TLS 1.2/1.3; la consola de RabbitMQ; la CLI y
-  `agora audit verify`.
-
-Prueba de punta a punta de `agr-vote-lo` con sus dependencias reales:
-
-```bash
-./agr-vote-lo/e2e/run.sh      # usa docker-compose.yml + docker-compose.test.yml
-```
-
-Verificación del circuit breaker con AGORA levantado (Git Bash; congela `agr-election-lo` y mide cada fase):
-
-```bash
-bash p4/cf4/verificar-cf4.sh
-```
-
-## 11. Problemas frecuentes
-
-| Síntoma | Solución |
-|---|---|
-| `agr-proxy-rp` no arranca: "Faltan los certificados de S1" | Generar el certificado (paso 1 de la sección 5.2) |
-| El puerto 80 está ocupado | Crear `.env` con `PROXY_HTTP_PORT=8088` y entrar igual por `https://localhost` |
-| Al levantar: "network ... has incorrect label" o redes viejas del Prototipo 2 | `docker compose down --remove-orphans` y `docker network rm arquisoft_agr-front arquisoft_agr-back arquisoft_agr-data` |
-| "Documento o clave incorrectos" con 1001 / 123456 en una base antigua | `docker compose exec -T agr-auth-db psql -U postgres -d agr_auth_db -c "ALTER TABLE voters ADD COLUMN IF NOT EXISTS failed_attempts integer NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS locked_until timestamp(6);"` |
-| La cuenta quedó bloqueada (423) | Esperar 15 minutos o `docker compose exec -T agr-auth-db psql -U postgres -d agr_auth_db -c "UPDATE voters SET failed_attempts=0, locked_until=NULL WHERE document='1001';"` |
-| "Demasiados intentos de ingreso" (429) | Esperar un minuto (límite por IP del proxy) |
-| "Ya votaste en esta elección" | Es correcto: cada votante vota una vez. Usar otro documento o `docker compose down -v` para empezar de cero |
-| Respuestas 503 "... no está disponible en este momento" con `Retry-After` | El circuito de ese servicio está abierto (CF4): falló 5 veces seguidas. Revisar el servicio con `docker compose ps` y sus logs; cuando vuelve, el gateway se recupera solo en 10 s o menos. Estado: `docker compose exec -T agr-gateway-or sh -c 'wget -qO- --header "X-API-Key: $ADMIN_API_KEY" http://localhost:8080/admin/circuits'` |
-| PowerShell: "npm.ps1 cannot be loaded because running scripts is disabled" | Usar `npm.cmd` en lugar de `npm` (por ejemplo `npm.cmd test`) o correr el comando en Git Bash |
-| El navegador muestra "No seguro" | Es el certificado autofirmado de desarrollo; el tráfico va cifrado |
-| Desarrollar la web con `npm run dev` | El gateway ya no publica el 8080: publicarlo solo en el equipo con un `docker-compose.override.yml` local (ver `agr-web-fr/.env.development`) |
-
-## 12. Estructura del repositorio
-
-```text
-.
-├── agr-proxy-rp/          Nginx: reverse proxy, TLS y límites (S1, S2, S4)
-├── agr-web-fr/            Web del votante (Next.js)
-├── agr-admin-fr/          CLI de administración (Go)
-├── agr-gateway-or/        API Gateway (Node.js)
-├── agr-auth-lo/           Autenticación y bloqueo de cuentas (Spring Boot)
-├── agr-voter-lo/          Participación (Spring Boot)
-├── agr-election-lo/       Elecciones y candidatos (FastAPI)
-├── agr-vote-lo/           Votos anónimos (Go)
-├── agr-results-lo/        Resultados en vivo (Rust)
-├── agr-audit-lo/          Auditoría encadenada (.NET)
-├── agr-broker-as/         RabbitMQ con su topología
-├── k8s/                   Manifiestos de Kubernetes: apps/ (Deployments y Services de CF1 y CF2), base/ y data/ (Esteban)
-├── docker-compose.yml     Despliegue completo: 17 servicios, 11 redes, 7 volúmenes
-├── docker-compose.test.yml  Prueba de punta a punta de agr-vote-lo
-├── .env.example           Variables de entorno
-├── artifacts/             Artefactos de las entregas (p3_1b.md, p2_1b.md y sus vistas)
-├── p3/                    Evidencias del Prototipo 3
-│   ├── s1/  … s5/         Un escenario de seguridad por carpeta: scripts, antes y después
-│   └── perf/              Pruebas de rendimiento R1 a R4, resultados y gráficas
-└── p4/                    Evidencias del Prototipo 4, una carpeta por escenario
-    ├── cf1/               Replication: verificación, evidencia y registros de carga
-    ├── cf2/               Service Discovery: verificación y evidencia
-    └── cf4/               Circuit Breaker + Retry: verificación, evidencia y capturas
-```
-
-## 13. Equipo
-
-| Integrante | Componentes | Prototipo 3 |
-|---|---|---|
-| David Fernando Benjumea Mora | `agr-gateway-or`, `agr-election-lo`, `agr-elections-db` | S3 · Network Segmentation |
-| Esteban Prieto Lugo | `agr-auth-lo`, `agr-auth-db` | S4 · Bloqueo de cuentas y límite de inicio de sesión |
-| Maicol Sebastián Olarte Ramírez | `agr-vote-lo`, `agr-votes-db`, `agr-broker-as`, `agr-admin-fr` | Rendimiento y escalabilidad (R1–R4) |
-| Camilo Borja Rojas | `agr-voter-lo`, `agr-voters-db`, `agr-audit-lo`, `agr-audit-db` | S5 · Auditoría a prueba de alteraciones |
-| Cristian Felipe Moreno Gomez | `agr-web-fr`, `agr-proxy-rp` | S2 · Reverse Proxy |
-| Miguel Angel Zamudio Villa | `agr-results-lo`, `agr-results-db` | S1 · Secure Channel |

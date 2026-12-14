@@ -1,0 +1,112 @@
+services:
+  mongo-node1:
+    image: mongo:7
+    container_name: agr-mongo-node1
+    command: ["mongod", "--replSet", "rs-agora", "--bind_ip_all", "--oplogSize", "64"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_node1_data:/data/db
+    networks:
+      - agora-cluster-net
+    deploy:
+      resources:
+        limits:
+          memory: 350M
+
+  mongo-node2:
+    image: mongo:7
+    container_name: agr-mongo-node2
+    command: ["mongod", "--replSet", "rs-agora", "--bind_ip_all", "--oplogSize", "64"]
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_node2_data:/data/db
+    networks:
+      - agora-cluster-net
+    deploy:
+      resources:
+        limits:
+          memory: 350M
+
+  mongo-node3:
+    image: mongo:7
+    container_name: agr-mongo-node3
+    command: ["mongod", "--replSet", "rs-agora", "--bind_ip_all", "--oplogSize", "64"]
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongo_node3_data:/data/db
+    networks:
+      - agora-cluster-net
+    deploy:
+      resources:
+        limits:
+          memory: 350M
+
+  mongo-cluster-init:
+    image: mongo:7
+    container_name: agr-mongo-cluster-init
+    depends_on:
+      - mongo-node1
+      - mongo-node2
+      - mongo-node3
+    networks:
+      - agora-cluster-net
+    entrypoint: >
+      bash -c "
+        sleep 5;
+        mongosh --host mongo-node1:27017 --eval '
+          rs.initiate({
+            _id: \"rs-agora\",
+            members: [
+              { _id: 0, host: \"mongo-node1:27017\", priority: 2 },
+              { _id: 1, host: \"mongo-node2:27017\", priority: 1 },
+              { _id: 2, host: \"mongo-node3:27017\", priority: 1 }
+            ]
+          })
+        ';
+      "
+
+  agr-broker-as:
+    build: ../../agr-broker-as
+    container_name: agr-broker-cf3
+    environment:
+      RABBITMQ_DEFAULT_USER: agora
+      RABBITMQ_DEFAULT_PASS: agora_pass
+    networks:
+      - agora-cluster-net
+    deploy:
+      resources:
+        limits:
+          memory: 300M
+
+  agr-vote-lo:
+    build: ../../agr-vote-lo
+    container_name: agr-vote-cf3
+    depends_on:
+      - mongo-cluster-init
+      - agr-broker-as
+    ports:
+      - "8083:8080"
+    environment:
+      PORT: "8080"
+      MONGO_URI: "mongodb://mongo-node1:27017,mongo-node2:27017,mongo-node3:27017/?replicaSet=rs-agora&w=majority&readPreference=primaryPreferred"
+      MONGO_DB: "agora_votes"
+      RABBITMQ_URL: "amqp://agora:agora_pass@agr-broker-as:5672/"
+      SERVICE_API_KEY: "dev-internal-key"
+    networks:
+      - agora-cluster-net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+volumes:
+  mongo_node1_data:
+  mongo_node2_data:
+  mongo_node3_data:
+
+networks:
+  agora-cluster-net:
+    driver: bridge
